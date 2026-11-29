@@ -1,3 +1,5 @@
+import type { Ionicons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
 import type { TaskType } from '@/types';
 
 export type TaskCategory = 'milestone' | 'harvest' | 'maintenance' | 'other';
@@ -39,6 +41,20 @@ export const CATEGORY_LABELS: Record<TaskCategory, string> = {
   other: 'Other',
 };
 
+/** The icon shown for each kind of task. */
+export const TASK_TYPE_ICONS: Record<TaskType, ComponentProps<typeof Ionicons>['name']> = {
+  planting: 'leaf-outline',
+  germination: 'sparkles-outline',
+  transplanting: 'swap-horizontal-outline',
+  maturity: 'checkmark-circle-outline',
+  harvest_start: 'basket-outline',
+  harvest_end: 'basket-outline',
+  watering: 'water-outline',
+  fertilizing: 'nutrition-outline',
+  pruning: 'cut-outline',
+  pest_inspection: 'bug-outline',
+  other: 'ellipse-outline',
+};
 export const TASK_TYPE_LABELS: Record<TaskType, string> = {
   planting: 'Planting',
   germination: 'Germination',

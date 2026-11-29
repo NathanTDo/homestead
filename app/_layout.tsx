@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import 'react-native-reanimated';
 
-import { Button, ErrorState } from '@/components/common';
+import { Button, ErrorState, LoadingState } from '@/components/common';
 import { View } from '@/components/Themed';
 import { palette } from '@/constants/Colors';
 import { AuthProvider, useAuth } from '@/features/auth';
@@ -57,21 +57,21 @@ const navigationTheme: Theme = {
 function RootLayoutNav() {
   const { route, refreshProfile, signOut, profileOffline: offline } = useAuth();
 
+  // The loading screen below is visible, so the splash screen can go as soon as this renders.
   useEffect(() => {
-    if (route !== 'loading') {
-      SplashScreen.hideAsync();
-    }
-  }, [route]);
-
-  if (route === 'loading') {
-    return null;
-  }
+    SplashScreen.hideAsync();
+  }, []);
 
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style="light" />
-      {route === 'error' ? (
-        <View style={[styles.errorContainer, { backgroundColor: palette.background }]}>
+      {route === 'loading' ? (
+        // Shown while the session and profile load, so the screen is never blank.
+        <View style={[styles.fullScreen, { backgroundColor: palette.background }]}>
+          <LoadingState safeArea message="Loading" />
+        </View>
+      ) : route === 'error' ? (
+        <View style={[styles.fullScreen, { backgroundColor: palette.background }]}>
           <ErrorState
             safeArea
             message="Your account could not be loaded."
@@ -101,5 +101,5 @@ function RootLayoutNav() {
 }
 
 const styles = StyleSheet.create({
-  errorContainer: { flex: 1 },
+  fullScreen: { flex: 1 },
 });

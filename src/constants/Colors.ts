@@ -11,6 +11,10 @@ export const palette = {
   card: '#E4EDD6',
   /** Dark text on the light card. */
   cardText: '#143D24',
+  /** Thin line between rows on the light card. */
+  cardDivider: 'rgba(20, 61, 36, 0.2)',
+  /** The empty part of a progress bar on the light card. */
+  cardTrack: 'rgba(20, 61, 36, 0.15)',
   /** Muted text on the light card. */
   cardTextMuted: 'rgba(20, 61, 36, 0.4)',
   /** Main text on the green background. */

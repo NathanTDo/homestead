@@ -94,6 +94,23 @@ export async function getHarvestTasks(plantId?: string | null): Promise<Calendar
   if (error) throw error;
   return (data as unknown as CalendarRow[]).map(toCalendarTask);
 }
+/**
+ * The next tasks that are not done, from a day onward, soonest first, with plant names. Tasks
+ * of archived (removed) crops are left out.
+ */
+export async function getUpcomingTasks(from: string, limit: number): Promise<CalendarTask[]> {
+  const { data, error } = await supabase
+    .from('growing_tasks')
+    .select(CALENDAR_COLUMNS)
+    .gte('scheduled_date', from)
+    .is('completed_at', null)
+    .neq('farm_crops.status', 'archived')
+    .order('scheduled_date')
+    .order('created_at')
+    .limit(limit);
+  if (error) throw error;
+  return (data as unknown as CalendarRow[]).map(toCalendarTask);
+}
 /** One task with its plant name, or null if it does not exist or is not visible to the user. */
 export async function getTaskById(taskId: string): Promise<CalendarTask | null> {
   const { data, error } = await supabase

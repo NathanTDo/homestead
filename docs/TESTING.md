@@ -137,6 +137,26 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
   row navigation, the empty farm, and loading then an error with retry.
 - Manual: the card on a phone and a tablet, with long names and all 15 plants.
 
+### Phase 10: Home feed, upcoming tasks (spec: `.kiro/specs/phase-10-home-task-list`)
+
+- Unit: `features/tasks` (Today, Tomorrow across month, year and leap day ends, short dates, an icon
+  for every task type).
+- Screen test: `ui/homeScreen` also covers the tasks section: rows with name, plant and date, the
+  query from today with a limit of three, placement under the plants, row dividers, opening a task
+  and the calendar, the empty list, and loading then an error with retry.
+- Integration: `calendar` covers `getUpcomingTasks` (undone tasks from a day onward, order, limit,
+  removed crops, other farms).
+- Manual: the card on a phone and a tablet, with long names.
+
+### Phase 11: Startup resilience (spec: `.kiro/specs/phase-11-startup-resilience`)
+
+- Unit: `services/fetchWithTimeout` (answer in time, a hang that times out with the offline message,
+  no early failure, other errors unchanged, caller cancellation, the timer being cleared).
+- Screen test: `ui/rootLayout` (loading screen instead of a blank one, splash screen hidden,
+  navigation once loaded, account error screen).
+- Manual: with Supabase stopped, the app shows "Loading" and then the offline message with a retry.
+  Switching Wi-Fi networks with the `.local` hostname in `.env`.
+
 ## Known gaps
 
 - Only the calendar, plants, home and profile screens have render tests. The other screens are checked by hand.

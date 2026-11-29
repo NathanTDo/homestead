@@ -16,6 +16,11 @@ export function formatDate(date: IsoDate): string {
   return `${MONTHS[parsed.getUTCMonth()]} ${parsed.getUTCDate()}, ${parsed.getUTCFullYear()}`;
 }
 
+/** "2025-03-01" -> "Mar 1". */
+export function formatShortDate(date: IsoDate): string {
+  const parsed = parseIsoDate(date);
+  return `${MONTHS[parsed.getUTCMonth()]} ${parsed.getUTCDate()}`;
+}
 /** The calendar day a device Date shows on the user's clock, as "YYYY-MM-DD". */
 export function isoDateFromLocal(date: Date): IsoDate {
   const year = String(date.getFullYear()).padStart(4, '0');
