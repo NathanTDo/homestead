@@ -1,12 +1,14 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorState, LoadingState } from '@/components/common';
-import { PlantOverview } from '@/components/home';
+import { PlantOverview, TaskOverview } from '@/components/home';
 import { Text, View } from '@/components/Themed';
 import { WeatherWidget } from '@/components/weather';
 import { useFarm } from '@/features/farm';
 import { usePlants } from '@/features/plants';
+import { useUpcomingTasks } from '@/features/tasks';
 import type { Plant } from '@/types';
 
 export default function HomeScreen() {
@@ -14,6 +16,18 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { farm, crops } = useFarm();
   const { allPlants, loading, error, offline, reload } = usePlants('');
+  const upcoming = useUpcomingTasks();
+  const { refresh: refreshTasks } = upcoming;
+
+  // Coming back from the calendar or a task: pick up completed tasks, without a spinner.
+  const hasFocusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (hasFocusedOnce.current) refreshTasks();
+      hasFocusedOnce.current = true;
+    }, [refreshTasks]),
+  );
+
   const location = (farm.location ?? '').trim() || null;
 
   const farmPlants = crops
@@ -46,6 +60,23 @@ export default function HomeScreen() {
           plants={farmPlants}
           onPressPlant={(plant) => router.push(`/plants/${plant.slug}`)}
           onViewAll={() => router.push('/plants')}
+        />
+      )}
+      {upcoming.loading ? (
+        <LoadingState fullScreen={false} message="Loading your tasks" />
+      ) : upcoming.error ? (
+        <ErrorState
+          fullScreen={false}
+          message="Could not load your tasks."
+          offline={upcoming.offline}
+          onRetry={upcoming.reload}
+        />
+      ) : (
+        <TaskOverview
+          tasks={upcoming.tasks}
+          today={upcoming.today}
+          onPressTask={(task) => router.push(`/calendar/task/${task.id}`)}
+          onSeeCalendar={() => router.push('/calendar')}
         />
       )}
     </ScrollView>

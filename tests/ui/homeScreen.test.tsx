@@ -3,17 +3,28 @@ import { StyleSheet } from 'react-native';
 import { OFFLINE_MESSAGE } from '../../src/components/common';
 import HomeScreen from '../../app/(tabs)/index';
 import * as plantRepository from '../../src/repositories/plantRepository';
+import * as taskRepository from '../../src/repositories/taskRepository';
 import * as openMeteo from '../../src/services/weather/openMeteo';
-import type { FarmCrop, Plant } from '../../src/types';
+import type { CalendarTask, FarmCrop, Plant } from '../../src/types';
 
 let mockLocation: string | null = '94103';
 let mockCrops: FarmCrop[] = [];
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react');
+  return {
+    useRouter: () => ({ push: mockPush }),
+    // Same behavior as the real hook: run the callback when focused, and again if it changes.
+    useFocusEffect: (callback: () => void | (() => void)) =>
+      React.useEffect(() => callback(), [callback]),
+  };
+});
 jest.mock('../../src/features/farm', () => ({
   useFarm: () => ({ farm: { name: 'Test Farm', location: mockLocation }, crops: mockCrops }),
 }));
 jest.mock('../../src/repositories/plantRepository', () => ({ searchPlants: jest.fn() }));
+jest.mock('../../src/repositories/taskRepository', () => ({ getUpcomingTasks: jest.fn() }));
 jest.mock('../../src/services/weather/openMeteo', () => ({
   geocodeLocation: jest.fn(),
   fetchCurrentWeather: jest.fn(),
@@ -27,6 +38,7 @@ const plant = (name: string): Plant => ({
   image_url: null,
   created_at: '',
 });
+const getUpcomingTasks = taskRepository.getUpcomingTasks as jest.Mock;
 const CATALOG = ['Garlic', 'Kale', 'Kohlrabi', 'Bok Choy', 'Peas'].map(plant);
 const crop = (p: Plant) => ({ id: `crop-${p.id}`, plant_id: p.id, status: 'planned' }) as FarmCrop;
 
@@ -35,6 +47,7 @@ beforeEach(() => {
   mockLocation = '94103';
   mockCrops = [];
   (plantRepository.searchPlants as jest.Mock).mockResolvedValue(CATALOG);
+  getUpcomingTasks.mockResolvedValue([]);
   (openMeteo.geocodeLocation as jest.Mock).mockResolvedValue({
     name: 'San Francisco',
     latitude: 1,
@@ -158,5 +171,95 @@ describe('HomeScreen plant overview', () => {
     await act(async () => fail(new Error('Network request failed')));
     await fireEvent.press(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: 'Garlic' })).toBeTruthy();
+  });
+});
+
+describe('HomeScreen task overview', () => {
+  const task = (overrides: Partial<CalendarTask> = {}): CalendarTask => ({
+    id: 't1',
+    farm_crop_id: 'c1',
+    plant_id: 'kale',
+    plant_name: 'Kale',
+    task_type: 'watering',
+    title: 'Water the plants',
+    description: null,
+    scheduled_date: '2026-01-01',
+    completed_at: null,
+    ...overrides,
+  });
+  const iso = (offsetDays: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  it('lists upcoming tasks with the task name, plant and date', async () => {
+    getUpcomingTasks.mockResolvedValue([
+      task({ id: 'a', scheduled_date: iso(0) }),
+      task({
+        id: 'b',
+        title: 'Apply fertilizer',
+        plant_name: 'Garlic',
+        task_type: 'fertilizing',
+        scheduled_date: iso(1),
+      }),
+      task({
+        id: 'c',
+        title: 'Planting',
+        plant_name: 'Peas',
+        task_type: 'planting',
+        scheduled_date: '2099-03-05',
+      }),
+    ]);
+    await render(<HomeScreen />);
+    expect(await screen.findByRole('header', { name: 'Upcoming Tasks' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Water the plants, Kale, Today' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Apply fertilizer, Garlic, Tomorrow' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Planting, Peas, Mar 5' })).toBeTruthy();
+    expect(screen.getByText('Today')).toBeTruthy();
+    expect(screen.getByText('Tomorrow')).toBeTruthy();
+    expect(screen.getByText('Mar 5')).toBeTruthy();
+  });
+  it('asks only for tasks from today onward', async () => {
+    await render(<HomeScreen />);
+    await screen.findByText('No upcoming tasks');
+    expect(getUpcomingTasks).toHaveBeenCalledWith(iso(0), 3);
+  });
+  it('sits below the plants section and separates its rows', async () => {
+    mockCrops = [crop(CATALOG[0])];
+    getUpcomingTasks.mockResolvedValue([task({ id: 'a' }), task({ id: 'b', title: 'Other' })]);
+    await render(<HomeScreen />);
+    const first = await screen.findByRole('button', { name: /^Water the plants/ });
+    const second = screen.getByRole('button', { name: /^Other/ });
+    expect(StyleSheet.flatten(first.props.style).borderTopWidth).toBeUndefined();
+    expect(StyleSheet.flatten(second.props.style).borderTopWidth).toBeGreaterThan(0);
+    const text = JSON.stringify(screen.toJSON());
+    expect(text.indexOf('Your Plants')).toBeLessThan(text.indexOf('Upcoming Tasks'));
+  });
+  it('opens the task from a row and the calendar from See calendar', async () => {
+    getUpcomingTasks.mockResolvedValue([task({ id: 'abc' })]);
+    await render(<HomeScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: /^Water the plants/ }));
+    expect(mockPush).toHaveBeenCalledWith('/calendar/task/abc');
+    await fireEvent.press(screen.getByRole('button', { name: 'See calendar' }));
+    expect(mockPush).toHaveBeenCalledWith('/calendar');
+  });
+  it('says there are no upcoming tasks', async () => {
+    await render(<HomeScreen />);
+    expect(await screen.findByText('No upcoming tasks')).toBeTruthy();
+    // The See calendar link stays available.
+    expect(screen.getByRole('button', { name: 'See calendar' })).toBeTruthy();
+  });
+  it('shows loading, then an error with retry that does not affect the plants', async () => {
+    let fail!: (error: Error) => void;
+    getUpcomingTasks.mockReturnValueOnce(new Promise<CalendarTask[]>((_, r) => (fail = r)));
+    mockCrops = [crop(CATALOG[0])];
+    await render(<HomeScreen />);
+    expect(screen.getByText('Loading your tasks')).toBeTruthy();
+    await act(async () => fail(new Error('Network request failed')));
+    expect(await screen.findByRole('button', { name: 'Garlic' })).toBeTruthy();
+    getUpcomingTasks.mockResolvedValue([task()]);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /^Water the plants/ })).toBeTruthy();
   });
 });

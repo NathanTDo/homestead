@@ -24,7 +24,8 @@ windows and recurring care tasks such as watering and fertilizing.
    done. Tap a day on the green bar to see its harvest window and what the bar stands for.
 6. **Home tab:** a weather box showing the current temperature, sky and today's high and low for
    your farm's location, and a "Your Plants" section with three of your plants, each with a
-   progress bar (not filled yet), plus "View all" and "Show more". The home features and what is
+   progress bar (not filled yet), plus "View all" and "Show more", and an "Upcoming Tasks" section
+   with your next three tasks and a "See calendar" button. The home features and what is
    planned next are listed in `.kiro/specs/phase-9-home-feed/features.md`.
 7. **Profile tab:** your name, farm, farm location (zip code or city) and sign out.
 
@@ -171,7 +172,7 @@ homestead/
 │   │   ├── common/               Button, form fields, chips, date field, loading/error/empty states
 │   │   ├── calendar/             Month grid, date cell, header, plant filter, task sheet
 │   │   ├── plants/               Plant card and image, "Your Crops" panel
-│   │   ├── home/                 The home tab's plant overview
+│   │   ├── home/                 The home tab's plant and task overviews
 │   │   └── weather/              Weather widget for the home tab
 │   ├── features/                 Logic grouped by topic (no direct database calls)
 │   │   ├── auth/                 AuthProvider, route guard, validation, error messages
@@ -181,6 +182,7 @@ homestead/
 │   │   ├── crops/                The 5-crop limit and its messages
 │   │   ├── templates/            Template choices and schedule error messages
 │   │   ├── calendar/             Month grid, month math, grouping, calendar hooks
+│   │   ├── tasks/                Upcoming tasks for the home tab
 │   │   └── weather/              Weather hook, weather codes, warm/mild/cool logic
 │   ├── repositories/             The only code that talks to Supabase (see Architecture)
 │   ├── services/supabase/        The Supabase client

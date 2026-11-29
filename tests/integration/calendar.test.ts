@@ -169,3 +169,69 @@ describe('harvest windows', () => {
     expect(await taskRepository.getHarvestTasks()).toEqual([]);
   });
 });
+
+describe('upcoming tasks', () => {
+  const data = useTestData();
+  const { admin } = data;
+
+  async function seedUpcoming() {
+    const user = as(await data.createUser('upcoming'));
+    const { crops } = await createTestFarm(user, ['kale', 'peas']);
+    const kale = crops.find((c) => c.plants.slug === 'kale')!;
+    const peas = crops.find((c) => c.plants.slug === 'peas')!;
+    const add = async (
+      crop: typeof kale,
+      type: string,
+      date: string,
+      key: string,
+      done = false,
+    ) => {
+      const task = await insertTask(admin, crop.id, {
+        type,
+        date,
+        key: `${crop.id}:${key}`,
+        title: `${type} ${date}`,
+      });
+      if (done) {
+        await admin
+          .from('growing_tasks')
+          .update({ completed_at: '2026-01-01T00:00:00Z' })
+          .eq('id', task.id);
+      }
+    };
+    await add(kale, 'watering', '2026-02-09', 'past');
+    await add(kale, 'watering', '2026-02-10', 'today');
+    await add(peas, 'fertilizing', '2026-02-10', 'today2');
+    await add(kale, 'watering', '2026-02-12', 'later');
+    await add(peas, 'watering', '2026-02-11', 'next');
+    await add(kale, 'watering', '2026-02-13', 'done', true);
+    return { kale, peas };
+  }
+  const dates = (tasks: { scheduled_date: string }[]) => tasks.map((t) => t.scheduled_date);
+
+  it('returns the next undone tasks from a day onward, soonest first, with plant names', async () => {
+    await seedUpcoming();
+    const tasks = await taskRepository.getUpcomingTasks('2026-02-10', 10);
+    expect(dates(tasks)).toEqual(['2026-02-10', '2026-02-10', '2026-02-11', '2026-02-12']);
+    expect(tasks[2]).toMatchObject({ plant_name: 'Peas', task_type: 'watering' });
+  });
+  it('stops at the limit', async () => {
+    await seedUpcoming();
+    expect(dates(await taskRepository.getUpcomingTasks('2026-02-10', 3))).toEqual([
+      '2026-02-10',
+      '2026-02-10',
+      '2026-02-11',
+    ]);
+  });
+  it('leaves out tasks of removed crops', async () => {
+    const { peas } = await seedUpcoming();
+    await cropRepository.archiveCrop(peas.id);
+    const tasks = await taskRepository.getUpcomingTasks('2026-02-10', 10);
+    expect(new Set(tasks.map((t) => t.plant_name))).toEqual(new Set(['Kale']));
+  });
+  it('shows a user nothing from another farm', async () => {
+    await seedUpcoming();
+    as(await data.createUser('upcoming-other'));
+    expect(await taskRepository.getUpcomingTasks('2026-02-10', 10)).toEqual([]);
+  });
+});

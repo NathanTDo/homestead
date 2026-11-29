@@ -29,6 +29,11 @@ Statuses: **Done**, **In progress**, **Next** (agreed, design not written), **Id
 │ │ [img] Peas    ▬▬▬▬▬▬▬▬▬  │ │
 │ │        Show more (2)     │ │
 │ └──────────────────────────┘ │
+│ ┌──────────────────────────┐ │
+│ │ Upcoming Tasks  See cal… │ │   3. Task overview, full width, under the plants
+│ │ (💧) Water the plants    │ │
+│ │      Kale         Today  │ │
+│ └──────────────────────────┘ │
 └──────────────────────────────┘
 ```
 

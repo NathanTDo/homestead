@@ -137,6 +137,17 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
   row navigation, the empty farm, and loading then an error with retry.
 - Manual: the card on a phone and a tablet, with long names and all 15 plants.
 
+### Phase 10: Home feed, upcoming tasks (spec: `.kiro/specs/phase-10-home-task-list`)
+
+- Unit: `features/tasks` (Today, Tomorrow across month, year and leap day ends, short dates, an icon
+  for every task type).
+- Screen test: `ui/homeScreen` also covers the tasks section: rows with name, plant and date, the
+  query from today with a limit of three, placement under the plants, row dividers, opening a task
+  and the calendar, the empty list, and loading then an error with retry.
+- Integration: `calendar` covers `getUpcomingTasks` (undone tasks from a day onward, order, limit,
+  removed crops, other farms).
+- Manual: the card on a phone and a tablet, with long names.
+
 ## Known gaps
 
 - Only the calendar, plants, home and profile screens have render tests. The other screens are checked by hand.

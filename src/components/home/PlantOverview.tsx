@@ -6,11 +6,6 @@ import { Text, View } from '@/components/Themed';
 import { palette } from '@/constants/Colors';
 import type { Plant } from '@/types';
 
-/** The empty part of a progress bar on the light card. */
-const TRACK_COLOR = 'rgba(20, 61, 36, 0.15)';
-/** The line between two plant rows. */
-const DIVIDER_COLOR = 'rgba(20, 61, 36, 0.2)';
-
 /** How many plants show before "Show more" is tapped. */
 export const PLANT_PREVIEW_COUNT = 3;
 
@@ -67,7 +62,7 @@ export function PlantOverview({ plants, onPressPlant, onViewAll }: PlantOverview
                   progress={0}
                   label={`${plant.name} milestone progress`}
                   color={palette.surface}
-                  trackColor={TRACK_COLOR}
+                  trackColor={palette.cardTrack}
                 />
               </View>
             </Pressable>
@@ -119,7 +114,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 12,
   },
-  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: DIVIDER_COLOR },
+  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.cardDivider },
   rowText: { backgroundColor: 'transparent', flex: 1, gap: 8 },
   name: { fontSize: 16, fontWeight: '500', color: palette.cardText },
   more: { alignItems: 'center', paddingTop: 10 },
