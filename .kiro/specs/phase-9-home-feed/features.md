@@ -6,19 +6,21 @@ folder, linked in the last column.
 
 Statuses: **Done**, **In progress**, **Next** (agreed, design not written), **Idea** (not agreed).
 
-| #   | Feature                                                                                             | Status | Where                                                                                                 |
-| --- | --------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
-| 1   | Weather widget: place, current temperature, high and low                                            | Done   | `phase-7-weather-location`                                                                            |
-| 2   | Plant overview: your plants with a picture and a milestone progress bar, "View all" and "Show more" | Done   | `phase-9-home-feed` (this phase)                                                                      |
-| 3   | Task overview: see your upcoming tasks on the home tab                                              | Next   | Design to be decided                                                                                  |
-| 4   | Milestone progress logic: what fills each plant's progress bar                                      | Next   | Design to be decided. The bar exists and is empty until this is built                                 |
-| 5   | Daily reminders: how often to water each crop for the weather                                       | Idea   | Data and logic exist (`plant_watering_guidelines`, `features/weather/logic.ts`). Postponed in Phase 7 |
+| #   | Feature                                                                                                                 | Status | Where                                                                                                 |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| 1   | Weather widget: place, current temperature, high and low                                                                | Done   | `phase-7-weather-location`                                                                            |
+| 2   | Plant overview: your plants with a picture and a milestone progress bar, "View all" and "Show more"                     | Done   | `phase-9-home-feed` (this phase)                                                                      |
+| 3   | Task overview: the next three upcoming tasks, each with an icon, task name, plant and date, and a "See calendar" button | Done   | `phase-10-home-task-list`                                                                             |
+| 4   | Milestone progress logic: what fills each plant's progress bar                                                          | Next   | Design to be decided. The bar exists and is empty until this is built                                 |
+| 5   | Daily reminders: how often to water each crop for the weather                                                           | Idea   | Data and logic exist (`plant_watering_guidelines`, `features/weather/logic.ts`). Postponed in Phase 7 |
+| 6   | Settings cog: top right of the home screen, opens the settings screen                                                   | Done   | `phase-12-floating-tab-bar`                                                                           |
+| 7   | Streak: a streak on the profile screen (the profile screen and its button are done, the streak is not)                  | Next   | `phase-13-profile`. Design to be decided: what counts toward a streak                                 |
 
 ## Layout So Far
 
 ```
 ┌──────────────────────────────┐
-│            Home              │
+│        Home              ⚙   │   6. Settings cog, top right
 │ ┌────────────┬─────────────┐ │
 │ │ (free)     │ Weather     │ │   1. Weather widget, right half
 │ └────────────┴─────────────┘ │
@@ -34,6 +36,9 @@ Statuses: **Done**, **In progress**, **Next** (agreed, design not written), **Id
 │ │ (💧) Water the plants    │ │
 │ │      Kale         Today  │ │
 │ └──────────────────────────┘ │
+│    ╭──────────────╮ ╭────╮   │
+│    │ (🏠) 📅  🍃  │ │ 👤 │   │   Floating tab bar and profile (phases 12, 13)
+│    ╰──────────────╯ ╰────╯   │
 └──────────────────────────────┘
 ```
 

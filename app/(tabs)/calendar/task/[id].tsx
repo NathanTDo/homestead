@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
+import { useTabBarSpace } from '@/components/navigation';
 import { Button, EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { Text, View } from '@/components/Themed';
 import {
@@ -18,6 +19,7 @@ import { formatDate, isoDateFromLocal } from '@/utils/dates';
 import { palette } from '@/constants/Colors';
 
 export default function TaskDetailScreen() {
+  const tabBarSpace = useTabBarSpace();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: task, loading, error, offline, reload, refresh } = useTask(id);
   const [busy, setBusy] = useState(false);
@@ -59,7 +61,7 @@ export default function TaskDetailScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}>
       <Stack.Screen options={{ title: task.plant_name }} />
       <View style={styles.typeRow}>
         <View style={[styles.swatch, { backgroundColor: color }]} />

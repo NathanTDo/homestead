@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
+import { useTabBarSpace } from '@/components/navigation';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { Text, View } from '@/components/Themed';
 import { HARVEST_BAR_COLOR } from '@/constants/taskTypes';
@@ -8,6 +9,7 @@ import { formatDate } from '@/utils/dates';
 
 /** What the green bar on the calendar stands for, for one crop. */
 export default function HarvestWindowScreen() {
+  const tabBarSpace = useTabBarSpace();
   const { cropId } = useLocalSearchParams<{ cropId: string }>();
   const { windows, loading, error, offline, reload } = useHarvestWindows(null);
 
@@ -33,7 +35,7 @@ export default function HarvestWindowScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}>
       <Stack.Screen options={{ title: window.plant_name }} />
       <View style={styles.typeRow}>
         <View style={[styles.swatch, { backgroundColor: HARVEST_BAR_COLOR }]} />

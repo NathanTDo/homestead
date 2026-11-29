@@ -1,17 +1,21 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarSpace } from '@/components/navigation';
 import { ErrorState, LoadingState } from '@/components/common';
 import { PlantOverview, TaskOverview } from '@/components/home';
 import { Text, View } from '@/components/Themed';
 import { WeatherWidget } from '@/components/weather';
+import { palette } from '@/constants/Colors';
 import { useFarm } from '@/features/farm';
 import { usePlants } from '@/features/plants';
 import { useUpcomingTasks } from '@/features/tasks';
 import type { Plant } from '@/types';
 
 export default function HomeScreen() {
+  const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { farm, crops } = useFarm();
@@ -35,10 +39,24 @@ export default function HomeScreen() {
     .filter((plant): plant is Plant => plant !== undefined);
 
   return (
-    <ScrollView style={{ paddingTop: insets.top }} contentContainerStyle={styles.container}>
-      <Text accessibilityRole="header" style={styles.title}>
-        Home
-      </Text>
+    <ScrollView
+      style={{ paddingTop: insets.top }}
+      contentContainerStyle={[styles.container, { paddingBottom: tabBarSpace }]}
+    >
+      <View style={styles.titleRow}>
+        <Text accessibilityRole="header" style={styles.title}>
+          Home
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
+          hitSlop={12}
+          onPress={() => router.navigate('/settings')}
+          style={styles.cog}
+        >
+          <Ionicons name="settings-outline" size={26} color={palette.text} />
+        </Pressable>
+      </View>
       <View style={styles.row}>
         {/* The left half is left free for upcoming home screen content. */}
         <View style={styles.half} />
@@ -85,7 +103,9 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { paddingBottom: 24, paddingHorizontal: 16 },
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginVertical: 12 },
+  titleRow: { justifyContent: 'center', marginVertical: 12 },
+  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center' },
+  cog: { position: 'absolute', right: 0 },
   row: { flexDirection: 'row', gap: 12 },
   half: { flex: 1 },
 });

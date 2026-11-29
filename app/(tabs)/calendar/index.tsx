@@ -9,6 +9,7 @@ import {
   TaskListSheet,
   type PlantFilterOption,
 } from '@/components/calendar';
+import { useTabBarSpace } from '@/components/navigation';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { Text, View } from '@/components/Themed';
 import {
@@ -29,6 +30,7 @@ import type { CalendarTask } from '@/types';
 import { todayIso } from '@/utils/dates';
 
 export default function CalendarScreen() {
+  const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { crops } = useFarm();
@@ -85,7 +87,10 @@ export default function CalendarScreen() {
     router.push(`/calendar/harvest/${window.farm_crop_id}`);
   }
   return (
-    <ScrollView style={{ paddingTop: insets.top }} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={{ paddingTop: insets.top }}
+      contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}
+    >
       <Text accessibilityRole="header" style={styles.title}>
         Calendar
       </Text>

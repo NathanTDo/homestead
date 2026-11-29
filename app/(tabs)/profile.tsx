@@ -1,105 +1,80 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, FormField } from '@/components/common';
+import { useTabBarSpace } from '@/components/navigation';
 import { Text, View } from '@/components/Themed';
 import { palette } from '@/constants/Colors';
 import { useAuth } from '@/features/auth';
 import { useFarm } from '@/features/farm';
-import {
-  describeLocationError,
-  MAX_LOCATION_LENGTH,
-  validateLocation,
-} from '@/features/onboarding';
 
+/**
+ * The user's own page, apart from settings: who they are and how they are doing. Streaks are
+ * the first thing planned for it, so for now it shows their name, their farm and a place for
+ * the streak.
+ */
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, session, signOut } = useAuth();
-  const { farm, setLocation } = useFarm();
+  const tabBarSpace = useTabBarSpace();
+  const { profile, session } = useAuth();
+  const { farm } = useFarm();
+
   const email = profile?.email ?? session?.user.email ?? '';
-  const name = profile?.display_name ?? email;
-
-  const saved = farm.location ?? '';
-  const [draft, setDraft] = useState(saved);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
-  const changed = draft.trim() !== saved;
-
-  const saveLocation = async () => {
-    const invalid = validateLocation(draft);
-    if (invalid) return setMessage({ text: invalid, isError: true });
-    setSaving(true);
-    setMessage(null);
-    try {
-      await setLocation(draft);
-      setDraft(draft.trim());
-      setMessage({ text: 'Location saved.', isError: false });
-    } catch (error) {
-      setMessage({ text: describeLocationError(error), isError: true });
-    } finally {
-      setSaving(false);
-    }
-  };
+  const name = profile?.display_name?.trim() || email;
+  const initial = name.charAt(0).toUpperCase();
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { paddingTop: insets.top }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <ScrollView
+      style={{ paddingTop: insets.top }}
+      contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}
     >
       <Text accessibilityRole="header" style={styles.screenTitle}>
         Profile
       </Text>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>{name}</Text>
-        <Text style={styles.subtitle}>{email}</Text>
+      <View style={styles.identity}>
+        <View accessibilityElementsHidden style={styles.avatar}>
+          <Text style={styles.avatarText}>{initial}</Text>
+        </View>
+        <Text style={styles.name}>{name}</Text>
         <Text style={styles.farm}>{farm.name}</Text>
-        <View style={styles.location}>
-          <FormField
-            label="Farm location"
-            value={draft}
-            onChangeText={(text) => {
-              setDraft(text);
-              setMessage(null);
-            }}
-            placeholder="Zip code or city, e.g. 94103"
-            maxLength={MAX_LOCATION_LENGTH}
-            autoCapitalize="words"
-            autoCorrect={false}
-            returnKeyType="done"
-            onSubmitEditing={changed ? saveLocation : undefined}
-          />
-          {message ? (
-            <Text
-              accessibilityRole={message.isError ? 'alert' : undefined}
-              style={message.isError ? styles.error : styles.success}
-            >
-              {message.text}
-            </Text>
-          ) : null}
-          <Button
-            title="Save location"
-            onPress={saveLocation}
-            loading={saving}
-            disabled={!changed}
-          />
+      </View>
+      <View style={styles.streak}>
+        <Ionicons name="flame-outline" size={32} color={palette.cardText} />
+        <View style={styles.streakText}>
+          <Text accessibilityRole="header" style={styles.streakTitle}>
+            Streak
+          </Text>
+          <Text style={styles.streakHint}>Coming soon. Your streak will show here.</Text>
         </View>
-        <View style={styles.actions}>
-          <Button title="Sign out" onPress={signOut} />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  container: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  content: { paddingHorizontal: 16 },
   screenTitle: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginVertical: 12 },
-  title: { fontSize: 20, fontWeight: 'bold' },
-  subtitle: { fontSize: 14, opacity: 0.6, marginTop: 8 },
-  farm: { fontSize: 16, marginTop: 20 },
-  location: { marginTop: 24, alignSelf: 'stretch' },
-  error: { color: palette.danger, marginBottom: 12 },
-  success: { opacity: 0.8, marginBottom: 12 },
-  actions: { marginTop: 24, alignSelf: 'stretch' },
+  identity: { alignItems: 'center', marginTop: 8, marginBottom: 24 },
+  avatar: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: palette.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontSize: 36, fontWeight: 'bold', color: palette.cardText },
+  name: { fontSize: 20, fontWeight: 'bold', marginTop: 12 },
+  farm: { fontSize: 14, opacity: 0.6, marginTop: 4 },
+  // The same light card color as the calendar.
+  streak: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: palette.card,
+  },
+  streakText: { backgroundColor: 'transparent', flex: 1 },
+  streakTitle: { fontSize: 18, fontWeight: '600', color: palette.cardText },
+  streakHint: { fontSize: 14, color: palette.cardText, opacity: 0.6, marginTop: 2 },
 });
