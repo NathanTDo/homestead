@@ -129,6 +129,14 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
   farms).
 - Manual: how the bar and dots look on a phone.
 
+### Phase 9: Home feed, plant overview (spec: `.kiro/specs/phase-9-home-feed`)
+
+- Component test: `ui/progressBar` (empty by default, a fraction, clamping, NaN, accessibility value).
+- Screen test: `ui/homeScreen` also covers the plants section: placed under the weather widget, three
+  plants with a bar each, "Show more" and "Show less", no button for three or fewer, "View all" and
+  row navigation, the empty farm, and loading then an error with retry.
+- Manual: the card on a phone and a tablet, with long names and all 15 plants.
+
 ## Known gaps
 
 - Only the calendar, plants, home and profile screens have render tests. The other screens are checked by hand.
