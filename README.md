@@ -107,14 +107,17 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY or PUBLISHABLE_KEY>
 
 Where the app runs decides the URL:
 
-| App runs on                | `EXPO_PUBLIC_SUPABASE_URL`                                                     |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| iOS Simulator              | `http://127.0.0.1:54321`                                                       |
-| Android emulator           | `http://10.0.2.2:54321`                                                        |
-| A physical phone (Expo Go) | `http://<your computer's LAN address>:54321`, with the phone on the same Wi-Fi |
+| App runs on                | `EXPO_PUBLIC_SUPABASE_URL`                                                                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iOS Simulator              | `http://127.0.0.1:54321`                                                                                                                            |
+| Android emulator           | `http://10.0.2.2:54321`                                                                                                                             |
+| A physical phone (Expo Go) | `http://<your computer's hostname>.local:54321` (try this first), or `http://<your computer's LAN address>:54321`, with the phone on the same Wi-Fi |
 
-On macOS, find your LAN address with `ipconfig getifaddr en0`. It can change when you switch
-networks.
+On macOS, find your hostname with `scutil --get LocalHostName` and add `.local`. The hostname stays
+the same when you switch networks, so `.env` keeps working. Not every phone can resolve `.local`
+names (some Android devices, and some iPhones depending on the network). If the app cannot reach
+the server, use the LAN address from `ipconfig getifaddr en0` instead, which changes whenever you
+switch networks.
 
 Only variables starting with `EXPO_PUBLIC_` reach the app. Never put the service role key in `.env`:
 it bypasses all security rules, and nothing in the app uses it.
@@ -367,15 +370,17 @@ For testing on your own device, a [development build](https://docs.expo.dev/deve
 
 ## Troubleshooting
 
-| Problem                                                                                                        | Fix                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `supabase start` fails pulling images with `docker-credential-desktop ... not found` (Docker Desktop on macOS) | Add `export PATH="$PATH:/Applications/Docker.app/Contents/Resources/bin"` to `~/.zshrc` and open a new terminal.                                     |
-| The app says "Missing Supabase environment variables"                                                          | `.env` is missing, or its names are wrong. They must start with `EXPO_PUBLIC_`. Restart with `npx expo start --clear`.                               |
-| "fetch failed" or "could not connect" on a phone                                                               | The URL in `.env` is `127.0.0.1`. Use your computer's LAN address (see Setup, step 4), and keep both on the same Wi-Fi.                              |
-| "Create schedule" fails with a connection error                                                                | `supabase functions serve` is not running.                                                                                                           |
-| "We could not find a farm for your account"                                                                    | The farm was deleted (for example by a database reset or a script). Tap **Set up my farm** to run onboarding again.                                  |
-| "Native module is null" for AsyncStorage                                                                       | `@react-native-async-storage/async-storage` must be the version Expo pins (2.2.0). Run `npx expo install @react-native-async-storage/async-storage`. |
-| Database tests refuse to run                                                                                   | They only run against a local database. Check `supabase status` and that Docker is running.                                                          |
+| Problem                                                                                                        | Fix                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `supabase start` fails pulling images with `docker-credential-desktop ... not found` (Docker Desktop on macOS) | Add `export PATH="$PATH:/Applications/Docker.app/Contents/Resources/bin"` to `~/.zshrc` and open a new terminal.                                                                                                                                                     |
+| The app says "Missing Supabase environment variables"                                                          | `.env` is missing, or its names are wrong. They must start with `EXPO_PUBLIC_`. Restart with `npx expo start --clear`.                                                                                                                                               |
+| "fetch failed" or "could not connect" on a phone                                                               | The URL in `.env` is `127.0.0.1`, or a LAN address that has changed since you switched networks. Use your computer's `.local` hostname (see Setup, step 4), and keep both on the same Wi-Fi.                                                                         |
+| "Create schedule" fails with a connection error                                                                | `supabase functions serve` is not running.                                                                                                                                                                                                                           |
+| The app shows "Loading" for a while, then an offline message, at launch                                        | The app cannot reach Supabase. Requests give up after 20 seconds. Check that `supabase status` lists the API and auth services as running, and that the URL in `.env` is reachable from the device. Restart Expo with `npx expo start --clear` after editing `.env`. |
+| `supabase status` says some services are stopped (for example after Docker restarts)                           | Run `supabase stop` and then `supabase start`. Your local data is kept.                                                                                                                                                                                              |
+| "We could not find a farm for your account"                                                                    | The farm was deleted (for example by a database reset or a script). Tap **Set up my farm** to run onboarding again.                                                                                                                                                  |
+| "Native module is null" for AsyncStorage                                                                       | `@react-native-async-storage/async-storage` must be the version Expo pins (2.2.0). Run `npx expo install @react-native-async-storage/async-storage`.                                                                                                                 |
+| Database tests refuse to run                                                                                   | They only run against a local database. Check `supabase status` and that Docker is running.                                                                                                                                                                          |
 
 ## Known limitations
 
