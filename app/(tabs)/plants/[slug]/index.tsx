@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { useTabBarSpace } from '@/components/navigation';
 import { Button, EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { PlantImage } from '@/components/plants';
 import { Text, View } from '@/components/Themed';
@@ -11,6 +12,7 @@ import { formatDate } from '@/utils/dates';
 import { palette } from '@/constants/Colors';
 
 export default function PlantDetailsScreen() {
+  const tabBarSpace = useTabBarSpace();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const { data: plant, loading, error, offline, reload } = usePlant(slug);
@@ -57,7 +59,7 @@ export default function PlantDetailsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}>
       <Stack.Screen options={{ title: plant.name }} />
       <View style={styles.image}>
         <PlantImage plant={plant} size={200} />

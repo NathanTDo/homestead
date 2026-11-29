@@ -27,7 +27,10 @@ windows and recurring care tasks such as watering and fertilizing.
    progress bar (not filled yet), plus "View all" and "Show more", and an "Upcoming Tasks" section
    with your next three tasks and a "See calendar" button. The home features and what is
    planned next are listed in `.kiro/specs/phase-9-home-feed/features.md`.
-7. **Profile tab:** your name, farm, farm location (zip code or city) and sign out.
+7. **Settings:** opened from the cog at the top right of the Home tab. It shows your name, farm,
+   farm location (zip code or city, which you can change) and sign out. The bottom of the app is one
+   floating bars: a pill with the Home, Calendar and Plants tabs, and a round Profile button.
+8. **Profile tab:** your name and farm, with a place for your streak (coming soon).
 
 ## Tech stack
 
@@ -167,11 +170,13 @@ homestead/
 │   └── (tabs)/                   The signed-in app
 │       ├── index.tsx             Home
 │       ├── plants/               Plant list, plant detail, template and date selection
+│       ├── profile.tsx           Profile (streak coming soon)
 │       ├── calendar/             Month calendar, task detail
-│       └── profile.tsx           Profile and sign out
+│       └── settings.tsx          Settings and sign out (opened from the home screen)
 │
 ├── src/
 │   ├── components/
+│   │   ├── navigation/           The floating tab bar
 │   │   ├── common/               Button, form fields, chips, date field, loading/error/empty states
 │   │   ├── calendar/             Month grid, date cell, header, plant filter, task sheet
 │   │   ├── plants/               Plant card and image, "Your Crops" panel

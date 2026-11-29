@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarSpace } from '@/components/navigation';
 import { EmptyState, ErrorState, LoadingState, SearchInput } from '@/components/common';
 import { PlantCard, YourCrops } from '@/components/plants';
 import { View } from '@/components/Themed';
@@ -10,6 +11,7 @@ import { usePlants } from '@/features/plants';
 import type { Plant } from '@/types';
 
 export default function PlantsScreen() {
+  const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
@@ -37,7 +39,7 @@ export default function PlantsScreen() {
           data={plants}
           keyExtractor={(plant) => plant.id}
           numColumns={2}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: tabBarSpace }]}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={<YourCrops plants={cropPlants} onPressPlant={openPlant} />}
           renderItem={({ item }) => <PlantCard plant={item} onPress={openPlant} />}

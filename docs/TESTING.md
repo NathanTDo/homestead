@@ -157,6 +157,24 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
 - Manual: with Supabase stopped, the app shows "Loading" and then the offline message with a retry.
   Switching Wi-Fi networks with the `.local` hostname in `.env`.
 
+### Phase 12: Floating tab bar and settings (spec: `.kiro/specs/phase-12-floating-tab-bar`)
+
+- Component test: `ui/floatingTabBar` (three buttons in a compact centered bar, Profile in its own
+  round bar, no Settings button, the light color and round ends, the selected state and none while
+  settings is open, navigation, the current and prevented presses, long press, the Plants badge,
+  the bottom inset, the floating transparent container that lets touches through, and the room
+  screens leave under it).
+- Screen tests: `ui/settingsScreen` (title, location field, account details, sign out, back button)
+  and `ui/homeScreen` (the settings cog).
+- Manual: the bars on a phone with a home indicator and on a small phone, and opening settings from
+  the cog and coming back.
+
+### Phase 13: Profile (spec: `.kiro/specs/phase-13-profile`)
+
+- Screen test: `ui/profileScreen` (title, name, avatar letter, farm, email fallback, the streak
+  placeholder, and no settings controls).
+- Manual: the screen on a phone, with a long name.
+
 ## Known gaps
 
 - Only the calendar, plants, home and profile screens have render tests. The other screens are checked by hand.

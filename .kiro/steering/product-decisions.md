@@ -45,7 +45,7 @@ Text search by plant name only. No season filtering in the MVP.
 
 ## 10. Profile Tab Scope
 
-Display name, farm name, sign out. Minimal for MVP.
+Display name, farm name, sign out. Minimal for MVP. The farm location can also be changed here (Phase 7). Since Phase 12 this is a Settings screen opened from the cog on the Home tab, not a tab in the bar (`.kiro/specs/phase-12-floating-tab-bar`). The Profile tab is now a separate screen about the user (streaks are planned), see `.kiro/specs/phase-13-profile`.
 
 ## 11. Deletion Policy
 

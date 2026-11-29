@@ -1,63 +1,43 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import ProfileScreen from '../../app/(tabs)/profile';
 
-const mockSetLocation = jest.fn();
-let mockLocation: string | null = '94103';
+let mockProfile: { email: string; display_name: string | null } | null = {
+  email: 'ann@example.com',
+  display_name: 'Ann Lee',
+};
 jest.mock('../../src/features/auth', () => ({
-  useAuth: () => ({
-    profile: { email: 'a@b.c', display_name: 'Ann' },
-    session: null,
-    signOut: jest.fn(),
-  }),
+  useAuth: () => ({ profile: mockProfile, session: null }),
 }));
 jest.mock('../../src/features/farm', () => ({
-  useFarm: () => ({
-    farm: { name: 'Test Farm', location: mockLocation },
-    setLocation: mockSetLocation,
-  }),
+  useFarm: () => ({ farm: { name: 'Sunny Acres' } }),
 }));
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  mockLocation = '94103';
-  mockSetLocation.mockResolvedValue(undefined);
+  mockProfile = { email: 'ann@example.com', display_name: 'Ann Lee' };
 });
 
-const save = () => screen.getByRole('button', { name: 'Save location' });
-
-describe('ProfileScreen farm location', () => {
-  it('shows the saved location and disables Save until it changes', async () => {
+describe('ProfileScreen', () => {
+  it('shows the title, the user’s name with an initial, and the farm', async () => {
     await render(<ProfileScreen />);
     expect(screen.getByRole('header', { name: 'Profile' })).toBeTruthy();
-    expect(screen.getByLabelText('Farm location').props.value).toBe('94103');
-    expect(save().props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText('Ann Lee')).toBeTruthy();
+    expect(screen.getByText('A', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('Sunny Acres')).toBeTruthy();
   });
-  it('saves a changed location', async () => {
+  it('uses the email when there is no display name', async () => {
+    mockProfile = { email: 'ann@example.com', display_name: null };
     await render(<ProfileScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Farm location'), ' Portland, OR ');
-    await fireEvent.press(save());
-    expect(mockSetLocation).toHaveBeenCalledWith(' Portland, OR ');
-    expect(await screen.findByText('Location saved.')).toBeTruthy();
+    expect(screen.getByText('ann@example.com')).toBeTruthy();
+    expect(screen.getByText('A', { includeHiddenElements: true })).toBeTruthy();
   });
-  it('can clear the location', async () => {
+  it('keeps a place for the upcoming streak', async () => {
     await render(<ProfileScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Farm location'), '');
-    await fireEvent.press(save());
-    expect(mockSetLocation).toHaveBeenCalledWith('');
+    expect(screen.getByRole('header', { name: 'Streak' })).toBeTruthy();
+    expect(screen.getByText('Coming soon. Your streak will show here.')).toBeTruthy();
   });
-  it('shows an error and keeps the text when saving fails', async () => {
-    mockSetLocation.mockRejectedValue(new Error('farm_not_found'));
+  it('has no settings controls: those live on the settings screen', async () => {
     await render(<ProfileScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Farm location'), '97201');
-    await fireEvent.press(save());
-    expect(await screen.findByText('Only the farm owner can change the location.')).toBeTruthy();
-    expect(screen.getByLabelText('Farm location').props.value).toBe('97201');
-  });
-  it('rejects a location that is too long without calling the server', async () => {
-    await render(<ProfileScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Farm location'), 'x'.repeat(101));
-    await fireEvent.press(save());
-    expect(await screen.findByText(/100 characters or fewer/)).toBeTruthy();
-    expect(mockSetLocation).not.toHaveBeenCalled();
+    expect(screen.queryByText('Sign out')).toBeNull();
+    expect(screen.queryByLabelText('Farm location')).toBeNull();
   });
 });

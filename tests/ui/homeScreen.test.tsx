@@ -10,11 +10,12 @@ import type { CalendarTask, FarmCrop, Plant } from '../../src/types';
 let mockLocation: string | null = '94103';
 let mockCrops: FarmCrop[] = [];
 const mockPush = jest.fn();
+const mockNavigate = jest.fn();
 jest.mock('expo-router', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require('react');
   return {
-    useRouter: () => ({ push: mockPush }),
+    useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
     // Same behavior as the real hook: run the callback when focused, and again if it changes.
     useFocusEffect: (callback: () => void | (() => void)) =>
       React.useEffect(() => callback(), [callback]),
@@ -95,6 +96,20 @@ describe('HomeScreen weather widget', () => {
     await render(<HomeScreen />);
     expect(await screen.findByText(OFFLINE_MESSAGE)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+});
+
+describe('HomeScreen settings cog', () => {
+  it('has a settings cog that opens the settings screen', async () => {
+    await render(<HomeScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/settings');
+  });
+  it('shows the cog on the same row as the Home title, to the right', async () => {
+    await render(<HomeScreen />);
+    const cog = StyleSheet.flatten(screen.getByRole('button', { name: 'Settings' }).props.style);
+    expect(cog).toMatchObject({ position: 'absolute', right: 0 });
+    expect(screen.getByRole('header', { name: 'Home' })).toBeTruthy();
   });
 });
 

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 
+import { FloatingTabBar } from '@/components/navigation';
 import { palette } from '@/constants/Colors';
 import { MAX_ACTIVE_CROPS } from '@/features/crops';
 import { FarmProvider, useFarm } from '@/features/farm';
@@ -18,11 +19,8 @@ function TabsNavigator() {
 
   return (
     <Tabs
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
-        tabBarActiveTintColor: palette.accent,
-        tabBarInactiveTintColor: palette.textMuted,
-        tabBarStyle: { backgroundColor: palette.surface, borderTopColor: palette.border },
-        tabBarBadgeStyle: { backgroundColor: palette.accent, color: palette.onAccent },
         headerStyle: { backgroundColor: palette.surface },
         headerTintColor: palette.text,
       }}
@@ -70,10 +68,18 @@ function TabsNavigator() {
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'person' : 'person-outline'}
-              size={26}
+              size={28}
               color={color as string}
             />
           ),
+        }}
+      />
+      {/* Opened from the cog on the home screen. The tab bar has no button for it. */}
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: 'Settings',
+          headerShown: false, // the settings screen draws its own title, like the calendar
         }}
       />
     </Tabs>
