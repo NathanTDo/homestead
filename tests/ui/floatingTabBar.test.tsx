@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 import { FloatingTabBar, useTabBarSpace } from '../../src/components/navigation';
-import { palette } from '../../src/constants/Colors';
+import { lightPalette as palette } from '../../src/constants/Colors';
 
 type Props = Parameters<typeof FloatingTabBar>[0];
 
@@ -65,11 +65,11 @@ describe('FloatingTabBar', () => {
     expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
 
-  it('draws both bars in the calendar’s light color with round ends', async () => {
+  it('draws both bars in the navigation color with round ends', async () => {
     await render(<FloatingTabBar {...makeProps().props} />);
     for (const id of ['tab-bar', 'tab-bar-separate']) {
       const style = StyleSheet.flatten(screen.getByTestId(id).props.style);
-      expect(style.backgroundColor).toBe(palette.card);
+      expect(style.backgroundColor).toBe(palette.nav);
       expect(style.borderRadius).toBe(style.height / 2);
     }
   });
@@ -95,16 +95,16 @@ describe('FloatingTabBar', () => {
     expect(bar.gap).toBe(10);
   });
 
-  it('marks the current tab as selected and gives it the dark circle and light icon', async () => {
+  it('marks the current tab as selected and gives it the cream circle and dark icon', async () => {
     await render(<FloatingTabBar {...makeProps({ index: 1 }).props} />);
     const calendar = screen.getByRole('tab', { name: 'Calendar' });
     expect(calendar.props.accessibilityState).toEqual({ selected: true });
-    expect(StyleSheet.flatten(calendar.props.style).backgroundColor).toBe(palette.surface);
-    expect(screen.getByTestId('icon-calendar').props.style.color).toBe(palette.text);
+    expect(StyleSheet.flatten(calendar.props.style).backgroundColor).toBe(palette.navSelected);
+    expect(screen.getByTestId('icon-calendar').props.style.color).toBe(palette.navSelectedIcon);
     const home = screen.getByRole('tab', { name: 'Home' });
     expect(home.props.accessibilityState).toEqual({ selected: false });
     expect(StyleSheet.flatten(home.props.style).backgroundColor).toBeUndefined();
-    expect(screen.getByTestId('icon-index').props.style.color).toBe(palette.cardText);
+    expect(screen.getByTestId('icon-index').props.style.color).toBe(palette.navIcon);
   });
 
   it('can select the profile button too', async () => {

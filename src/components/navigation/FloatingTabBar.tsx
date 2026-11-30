@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
 /** The route shown as its own round button, apart from the main bar. */
@@ -40,10 +40,12 @@ export function FloatingTabBar({
   navigateToTab,
   insets,
 }: BottomTabBarProps) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const renderButton = (route: (typeof state.routes)[number]) => {
     const { options } = descriptors[route.key];
     const focused = state.routes[state.index]?.key === route.key;
-    const color = focused ? palette.text : palette.cardText;
+    const color = focused ? palette.navSelectedIcon : palette.navIcon;
 
     const onPress = () => {
       const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -94,54 +96,55 @@ export function FloatingTabBar({
   );
 }
 
-const styles = StyleSheet.create({
-  // The bars float over the screen: there is no background behind them, only the bars.
-  container: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    flexDirection: 'row',
-    // The bars sit together in the middle of the screen.
-    justifyContent: 'center',
-    gap: 12,
-    paddingHorizontal: SIDE_GAP,
-    paddingTop: TOP_GAP,
-    backgroundColor: 'transparent',
-  },
-  // The same light color as the calendar, as wide as its buttons need.
-  bar: {
-    height: BAR_SIZE,
-    borderRadius: BAR_SIZE / 2,
-    backgroundColor: palette.card,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: BUTTON_GAP,
-    paddingHorizontal: 10,
-  },
-  // The profile button is a circle: the same height as the bar, and as wide.
-  roundBar: { width: BAR_SIZE, justifyContent: 'center', paddingHorizontal: 0 },
-  button: {
-    width: BUTTON_SIZE,
-    height: BUTTON_SIZE,
-    borderRadius: BUTTON_SIZE / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonFocused: { backgroundColor: palette.surface },
-  badge: {
-    position: 'absolute',
-    top: -2,
-    right: -6,
-    minWidth: 18,
-    height: 16,
-    paddingHorizontal: 4,
-    borderRadius: 8,
-    backgroundColor: palette.surface,
-    borderWidth: 1,
-    borderColor: palette.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { color: palette.text, fontSize: 10, fontWeight: 'bold' },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    // The bars float over the screen: there is no background behind them, only the bars.
+    container: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      flexDirection: 'row',
+      // The bars sit together in the middle of the screen.
+      justifyContent: 'center',
+      gap: 12,
+      paddingHorizontal: SIDE_GAP,
+      paddingTop: TOP_GAP,
+      backgroundColor: 'transparent',
+    },
+    // The navigation color, as wide as its buttons need.
+    bar: {
+      height: BAR_SIZE,
+      borderRadius: BAR_SIZE / 2,
+      backgroundColor: palette.nav,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: BUTTON_GAP,
+      paddingHorizontal: 10,
+    },
+    // The profile button is a circle: the same height as the bar, and as wide.
+    roundBar: { width: BAR_SIZE, justifyContent: 'center', paddingHorizontal: 0 },
+    button: {
+      width: BUTTON_SIZE,
+      height: BUTTON_SIZE,
+      borderRadius: BUTTON_SIZE / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    buttonFocused: { backgroundColor: palette.navSelected },
+    badge: {
+      position: 'absolute',
+      top: -2,
+      right: -6,
+      minWidth: 18,
+      height: 16,
+      paddingHorizontal: 4,
+      borderRadius: 8,
+      backgroundColor: palette.navSelected,
+      borderWidth: 1,
+      borderColor: palette.nav,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    badgeText: { color: palette.navSelectedIcon, fontSize: 10, fontWeight: 'bold' },
+  });

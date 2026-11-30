@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { Text, View } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import { describeWeatherCode, useLocalWeather } from '@/features/weather';
 import { OFFLINE_MESSAGE } from '@/components/common';
 
 /** A small box with the farm location's name, current temperature, and today's high and low. */
 export function WeatherWidget({ location }: { location: string | null }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.box} accessibilityRole="summary" accessibilityLabel="Weather">
       {location ? <Forecast location={location} /> : <Note text="No farm location set" />}
@@ -15,6 +16,8 @@ export function WeatherWidget({ location }: { location: string | null }) {
 }
 
 function Forecast({ location }: { location: string }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const { data, loading, error, offline, reload } = useLocalWeather(location);
 
   if (loading) {
@@ -51,30 +54,32 @@ function Forecast({ location }: { location: string }) {
 }
 
 function Note({ text }: { text: string }) {
+  const styles = useThemedStyles(createStyles);
   return <Text style={styles.note}>{text}</Text>;
 }
 
-const styles = StyleSheet.create({
-  box: {
-    backgroundColor: palette.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: palette.border,
-    padding: 14,
-    minHeight: 120,
-    justifyContent: 'center',
-  },
-  place: { fontSize: 20, fontWeight: '700' },
-  currentRow: {
-    backgroundColor: 'transparent',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 4,
-  },
-  temperature: { fontSize: 38, fontWeight: '300' },
-  condition: { fontSize: 13, color: palette.textMuted },
-  highLow: { fontSize: 14, marginTop: 6 },
-  note: { fontSize: 13, color: palette.textMuted },
-  retry: { fontSize: 13, fontWeight: '600', marginTop: 8, textDecorationLine: 'underline' },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    box: {
+      backgroundColor: palette.panel,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: palette.border,
+      padding: 14,
+      minHeight: 120,
+      justifyContent: 'center',
+    },
+    place: { fontSize: 20, fontWeight: '700' },
+    currentRow: {
+      backgroundColor: 'transparent',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 4,
+    },
+    temperature: { fontSize: 38, fontWeight: '300' },
+    condition: { fontSize: 13, color: palette.textMuted },
+    highLow: { fontSize: 14, marginTop: 6 },
+    note: { fontSize: 13, color: palette.textMuted },
+    retry: { fontSize: 13, fontWeight: '600', marginTop: 8, textDecorationLine: 'underline' },
+  });

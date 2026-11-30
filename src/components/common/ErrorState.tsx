@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { usePalette } from '@/theme';
 import { Button } from './Button';
 import { StateLayout } from './StateLayout';
 
@@ -28,6 +28,7 @@ export function ErrorState({
   fullScreen,
   safeArea,
 }: ErrorStateProps) {
+  const palette = usePalette();
   const text = offline ? OFFLINE_MESSAGE : (message ?? GENERIC_ERROR_MESSAGE);
   return (
     <StateLayout fullScreen={fullScreen} safeArea={safeArea}>

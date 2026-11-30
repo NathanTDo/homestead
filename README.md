@@ -28,8 +28,11 @@ windows and recurring care tasks such as watering and fertilizing.
    with your next three tasks and a "See calendar" button. The home features and what is
    planned next are listed in `.kiro/specs/phase-9-home-feed/features.md`.
 7. **Settings:** opened from the cog at the top right of the Home tab. It shows your name, farm,
-   farm location (zip code or city, which you can change) and sign out. The bottom of the app is one
-   floating bars: a pill with the Home, Calendar and Plants tabs, and a round Profile button.
+   farm location (zip code or city, which you can change), a **Dark mode** switch and sign out.
+   The app's standard look is a light background with dark green boxes and a bright green accent.
+   Dark mode switches to a dark green background with cream boxes. The choice is remembered. The
+   bottom of the app has floating bars: a pill with the Home, Calendar and Plants tabs, and a
+   round Profile button.
 8. **Profile tab:** your name and farm, with a place for your streak (coming soon).
 
 ## Tech stack
@@ -194,6 +197,7 @@ homestead/
 │   │   └── weather/              Weather hook, weather codes, warm/mild/cool logic
 │   ├── repositories/             The only code that talks to Supabase (see Architecture)
 │   ├── services/supabase/        The Supabase client
+│   ├── theme/                    Dark and light looks: provider, hooks, saved choice
 │   ├── services/weather/         Open-Meteo location lookup and forecast
 │   ├── hooks/                    useAsyncData, useScreenPadding
 │   ├── constants/                Colors, task types and their colors

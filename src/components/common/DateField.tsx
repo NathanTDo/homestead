@@ -9,7 +9,7 @@ import {
   todayIso,
   type IsoDate,
 } from '@/utils/dates';
-import { palette } from '@/constants/Colors';
+import { type Palette, usePalette, useThemedStyles, useThemeMode } from '@/theme';
 
 interface DateFieldProps {
   label: string;
@@ -29,6 +29,9 @@ export function DateField({
   onChange,
   placeholder = 'Choose a date',
 }: DateFieldProps) {
+  const palette = usePalette();
+  const { mode } = useThemeMode();
+  const styles = useThemedStyles(createStyles);
   const [iosOpen, setIosOpen] = useState(false);
   const pickerValue = localDateFromIso(value ?? todayIso());
 
@@ -66,7 +69,7 @@ export function DateField({
           value={pickerValue}
           mode="date"
           display="inline"
-          themeVariant="dark"
+          themeVariant={mode}
           accentColor={palette.accent}
           minimumDate={MIN_DATE}
           maximumDate={MAX_DATE}
@@ -79,17 +82,18 @@ export function DateField({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { marginBottom: 16 },
-  label: { fontSize: 14, fontWeight: '600', marginBottom: 6 },
-  field: {
-    borderWidth: 1,
-    borderColor: palette.border,
-    borderRadius: 12,
-    backgroundColor: palette.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  value: { fontSize: 16 },
-  placeholder: { fontSize: 16, opacity: 0.5 },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    container: { marginBottom: 16 },
+    label: { fontSize: 14, fontWeight: '600', marginBottom: 6 },
+    field: {
+      borderWidth: 1,
+      borderColor: palette.border,
+      borderRadius: 12,
+      backgroundColor: palette.panel,
+      paddingHorizontal: 12,
+      paddingVertical: 12,
+    },
+    value: { fontSize: 16 },
+    placeholder: { fontSize: 16, opacity: 0.5 },
+  });

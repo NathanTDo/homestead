@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 
 import { FloatingTabBar } from '@/components/navigation';
-import { palette } from '@/constants/Colors';
+import { usePalette } from '@/theme';
 import { MAX_ACTIVE_CROPS } from '@/features/crops';
 import { FarmProvider, useFarm } from '@/features/farm';
 
@@ -15,13 +15,14 @@ export default function TabLayout() {
 }
 
 function TabsNavigator() {
+  const palette = usePalette();
   const { crops } = useFarm();
 
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
-        headerStyle: { backgroundColor: palette.surface },
+        headerStyle: { backgroundColor: palette.panel },
         headerTintColor: palette.text,
       }}
     >

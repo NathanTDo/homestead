@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { View } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { type Palette, usePalette, useThemedStyles } from '@/theme';
 
 interface ProgressBarProps {
   /** How far along, from 0 (empty) to 1 (full). Values outside that range are clamped. */
@@ -13,12 +13,9 @@ interface ProgressBarProps {
 }
 
 /** A thin horizontal bar that fills from the left. */
-export function ProgressBar({
-  progress = 0,
-  label,
-  color = palette.accent,
-  trackColor = palette.border,
-}: ProgressBarProps) {
+export function ProgressBar({ progress = 0, label, color, trackColor }: ProgressBarProps) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const clamped = Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : 0;
   const percent = Math.round(clamped * 100);
   return (
@@ -27,21 +24,22 @@ export function ProgressBar({
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: percent }}
-      style={[styles.track, { backgroundColor: trackColor }]}
+      style={[styles.track, { backgroundColor: trackColor ?? palette.border }]}
     >
       <View
         testID="progress-fill"
-        style={[styles.fill, { width: `${percent}%`, backgroundColor: color }]}
+        style={[styles.fill, { width: `${percent}%`, backgroundColor: color ?? palette.accent }]}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  track: {
-    height: 8,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', borderRadius: 4 },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    track: {
+      height: 8,
+      borderRadius: 4,
+      overflow: 'hidden',
+    },
+    fill: { height: '100%', borderRadius: 4 },
+  });

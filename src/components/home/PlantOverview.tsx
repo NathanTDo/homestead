@@ -3,7 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { ProgressBar } from '@/components/common';
 import { PlantImage } from '@/components/plants';
 import { Text, View } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import type { Plant } from '@/types';
 
 /** How many plants show before "Show more" is tapped. */
@@ -19,6 +19,8 @@ interface PlantOverviewProps {
 
 /** The home screen's "Your Plants" section: a few plants, each with a progress bar. */
 export function PlantOverview({ plants, onPressPlant, onViewAll }: PlantOverviewProps) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
   const canExpand = plants.length > PLANT_PREVIEW_COUNT;
   const shown = expanded ? plants : plants.slice(0, PLANT_PREVIEW_COUNT);
@@ -61,7 +63,7 @@ export function PlantOverview({ plants, onPressPlant, onViewAll }: PlantOverview
                 <ProgressBar
                   progress={0}
                   label={`${plant.name} milestone progress`}
-                  color={palette.surface}
+                  color={palette.cardAccent}
                   trackColor={palette.cardTrack}
                 />
               </View>
@@ -85,40 +87,41 @@ export function PlantOverview({ plants, onPressPlant, onViewAll }: PlantOverview
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    marginTop: 16,
-    padding: 14,
-    borderRadius: 16,
-    // The same light card color as the calendar.
-    backgroundColor: palette.card,
-  },
-  header: {
-    backgroundColor: 'transparent',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  title: { fontSize: 18, fontWeight: '600', color: palette.cardText },
-  link: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: palette.cardText,
-    textDecorationLine: 'underline',
-  },
-  row: {
-    backgroundColor: 'transparent',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-  },
-  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.cardDivider },
-  rowText: { backgroundColor: 'transparent', flex: 1, gap: 8 },
-  name: { fontSize: 16, fontWeight: '500', color: palette.cardText },
-  more: { alignItems: 'center', paddingTop: 10 },
-  empty: { backgroundColor: 'transparent', alignItems: 'center', paddingVertical: 12, gap: 6 },
-  emptyText: { fontSize: 16, color: palette.cardText },
-  emptyHint: { fontSize: 14, color: palette.cardText, opacity: 0.6 },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    container: {
+      marginTop: 16,
+      padding: 14,
+      borderRadius: 16,
+      // The same light card color as the calendar.
+      backgroundColor: palette.card,
+    },
+    header: {
+      backgroundColor: 'transparent',
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 4,
+    },
+    title: { fontSize: 18, fontWeight: '600', color: palette.cardText },
+    link: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: palette.cardText,
+      textDecorationLine: 'underline',
+    },
+    row: {
+      backgroundColor: 'transparent',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingVertical: 12,
+    },
+    rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.cardDivider },
+    rowText: { backgroundColor: 'transparent', flex: 1, gap: 8 },
+    name: { fontSize: 16, fontWeight: '500', color: palette.cardText },
+    more: { alignItems: 'center', paddingTop: 10 },
+    empty: { backgroundColor: 'transparent', alignItems: 'center', paddingVertical: 12, gap: 6 },
+    emptyText: { fontSize: 16, color: palette.cardText },
+    emptyHint: { fontSize: 14, color: palette.cardText, opacity: 0.6 },
+  });

@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/components/navigation';
 import { Text, View } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import { useAuth } from '@/features/auth';
 import { useFarm } from '@/features/farm';
 
@@ -13,6 +13,8 @@ import { useFarm } from '@/features/farm';
  * the streak.
  */
 export default function ProfileScreen() {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
   const { profile, session } = useAuth();
@@ -50,31 +52,32 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16 },
-  screenTitle: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginVertical: 12 },
-  identity: { alignItems: 'center', marginTop: 8, marginBottom: 24 },
-  avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: palette.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { fontSize: 36, fontWeight: 'bold', color: palette.cardText },
-  name: { fontSize: 20, fontWeight: 'bold', marginTop: 12 },
-  farm: { fontSize: 14, opacity: 0.6, marginTop: 4 },
-  // The same light card color as the calendar.
-  streak: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: palette.card,
-  },
-  streakText: { backgroundColor: 'transparent', flex: 1 },
-  streakTitle: { fontSize: 18, fontWeight: '600', color: palette.cardText },
-  streakHint: { fontSize: 14, color: palette.cardText, opacity: 0.6, marginTop: 2 },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    content: { paddingHorizontal: 16 },
+    screenTitle: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginVertical: 12 },
+    identity: { alignItems: 'center', marginTop: 8, marginBottom: 24 },
+    avatar: {
+      width: 88,
+      height: 88,
+      borderRadius: 44,
+      backgroundColor: palette.card,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: { fontSize: 36, fontWeight: 'bold', color: palette.cardText },
+    name: { fontSize: 20, fontWeight: 'bold', marginTop: 12 },
+    farm: { fontSize: 14, opacity: 0.6, marginTop: 4 },
+    // The same light card color as the calendar.
+    streak: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      padding: 16,
+      borderRadius: 16,
+      backgroundColor: palette.card,
+    },
+    streakText: { backgroundColor: 'transparent', flex: 1 },
+    streakTitle: { fontSize: 18, fontWeight: '600', color: palette.cardText },
+    streakHint: { fontSize: 14, color: palette.cardText, opacity: 0.6, marginTop: 2 },
+  });

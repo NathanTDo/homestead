@@ -14,9 +14,10 @@ import {
 } from '@/features/onboarding';
 import { useScreenPadding } from '@/hooks/useScreenPadding';
 import * as farmRepository from '@/repositories/farmRepository';
-import { palette } from '@/constants/Colors';
+import { type Palette, useThemedStyles } from '@/theme';
 
 export default function FarmNameScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const screenPadding = useScreenPadding();
   const { refreshProfile } = useAuth();
@@ -80,10 +81,11 @@ export default function FarmNameScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 24 },
-  error: { color: palette.danger, marginBottom: 12 },
-  actions: { gap: 8 },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    content: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+    title: { fontSize: 28, fontWeight: 'bold', marginBottom: 24 },
+    error: { color: palette.danger, marginBottom: 12 },
+    actions: { gap: 8 },
+  });

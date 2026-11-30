@@ -3,7 +3,7 @@ import { EmptyState } from '@/components/common';
 import { Text, View } from '@/components/Themed';
 import { HARVEST_BAR_COLOR, TASK_TYPE_LABELS, getTaskColor } from '@/constants/taskTypes';
 import type { HarvestWindow } from '@/features/calendar';
-import { palette } from '@/constants/Colors';
+import { type Palette, useThemedStyles } from '@/theme';
 import type { CalendarTask } from '@/types';
 import { formatDate } from '@/utils/dates';
 
@@ -27,6 +27,7 @@ export function TaskListSheet({
   onSelectTask,
   onSelectHarvestWindow,
 }: TaskListSheetProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Modal visible={date !== null} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable
@@ -97,30 +98,31 @@ export function TaskListSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: palette.overlay },
-  sheet: {
-    maxHeight: '60%',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: palette.surface,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 32,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  title: { fontSize: 18, fontWeight: '600' },
-  close: { fontSize: 16, color: palette.accent, fontWeight: '600' },
-  item: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 },
-  swatch: { width: 6, alignSelf: 'stretch', borderRadius: 3 },
-  itemText: { flex: 1 },
-  itemTitle: { fontSize: 16, fontWeight: '500' },
-  done: { textDecorationLine: 'line-through', opacity: 0.5 },
-  itemMeta: { fontSize: 13, opacity: 0.6, marginTop: 2 },
-  check: { fontSize: 18, color: palette.accent, fontWeight: 'bold' },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    backdrop: { flex: 1, backgroundColor: palette.overlay },
+    sheet: {
+      maxHeight: '60%',
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      backgroundColor: palette.panel,
+      paddingHorizontal: 20,
+      paddingTop: 16,
+      paddingBottom: 32,
+    },
+    titleRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 8,
+    },
+    title: { fontSize: 18, fontWeight: '600' },
+    close: { fontSize: 16, color: palette.link, fontWeight: '600' },
+    item: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 },
+    swatch: { width: 6, alignSelf: 'stretch', borderRadius: 3 },
+    itemText: { flex: 1 },
+    itemTitle: { fontSize: 16, fontWeight: '500' },
+    done: { textDecorationLine: 'line-through', opacity: 0.5 },
+    itemMeta: { fontSize: 13, opacity: 0.6, marginTop: 2 },
+    check: { fontSize: 18, color: palette.link, fontWeight: 'bold' },
+  });
