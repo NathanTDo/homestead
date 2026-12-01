@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { Text, View } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { type Palette, useThemedStyles } from '@/theme';
 
 export interface ChipOption<T extends string> {
   value: T;
@@ -26,6 +26,7 @@ export function ChipSelect<T extends string>({
   multiple = false,
   maxSelected,
 }: ChipSelectProps<T>) {
+  const styles = useThemedStyles(createStyles);
   const atLimit = multiple && maxSelected !== undefined && selected.length >= maxSelected;
   function toggle(value: T) {
     const isSelected = selected.includes(value);
@@ -67,19 +68,20 @@ export function ChipSelect<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { marginBottom: 20 },
-  label: { fontSize: 14, fontWeight: '600', marginBottom: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: palette.border,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  chipSelected: { backgroundColor: palette.accent, borderColor: palette.accent },
-  chipDisabled: { opacity: 0.4 },
-  chipText: { fontSize: 14 },
-  chipTextSelected: { fontSize: 14, color: palette.onAccent, fontWeight: '600' },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    container: { marginBottom: 20 },
+    label: { fontSize: 14, fontWeight: '600', marginBottom: 8 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    chip: {
+      borderWidth: 1,
+      borderColor: palette.border,
+      borderRadius: 20,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+    },
+    chipSelected: { backgroundColor: palette.accent, borderColor: palette.accent },
+    chipDisabled: { opacity: 0.4 },
+    chipText: { fontSize: 14 },
+    chipTextSelected: { fontSize: 14, color: palette.onAccent, fontWeight: '600' },
+  });

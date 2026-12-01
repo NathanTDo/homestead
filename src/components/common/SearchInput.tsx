@@ -1,6 +1,6 @@
 import { StyleSheet, TextInput } from 'react-native';
 import { useThemeColor } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { type Palette, usePalette, useThemedStyles } from '@/theme';
 
 interface SearchInputProps {
   value: string;
@@ -9,6 +9,8 @@ interface SearchInputProps {
 }
 
 export function SearchInput({ value, onChangeText, placeholder = 'Search' }: SearchInputProps) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const color = useThemeColor({}, 'text');
   return (
     <TextInput
@@ -26,14 +28,15 @@ export function SearchInput({ value, onChangeText, placeholder = 'Search' }: Sea
   );
 }
 
-const styles = StyleSheet.create({
-  input: {
-    borderWidth: 1,
-    borderColor: palette.border,
-    borderRadius: 12,
-    backgroundColor: palette.surface,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 16,
-  },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    input: {
+      borderWidth: 1,
+      borderColor: palette.border,
+      borderRadius: 12,
+      backgroundColor: palette.panel,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      fontSize: 16,
+    },
+  });

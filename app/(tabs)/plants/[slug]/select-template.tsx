@@ -16,13 +16,14 @@ import {
 import * as cropRepository from '@/repositories/cropRepository';
 import { ScheduleRequestError, generateSchedule } from '@/repositories/scheduleRepository';
 import { formatDate, todayIso, type IsoDate } from '@/utils/dates';
-import { palette } from '@/constants/Colors';
+import { type Palette, useThemedStyles } from '@/theme';
 
 function capitalize(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export default function SelectTemplateScreen() {
+  const styles = useThemedStyles(createStyles);
   const tabBarSpace = useTabBarSpace();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
@@ -185,25 +186,26 @@ export default function SelectTemplateScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  message: { textAlign: 'center', opacity: 0.7 },
-  successTitle: { textAlign: 'center', fontSize: 22, fontWeight: 'bold' },
-  content: { padding: 24 },
-  heading: { fontSize: 20, fontWeight: '600', marginBottom: 12 },
-  card: {
-    borderWidth: 1,
-    borderColor: palette.border,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 10,
-  },
-  cardSelected: { borderColor: palette.accent, borderWidth: 2 },
-  season: { fontSize: 17, fontWeight: '600', marginBottom: 4 },
-  line: { fontSize: 14, opacity: 0.8, lineHeight: 20 },
-  disclaimer: { fontSize: 12, opacity: 0.6, marginBottom: 20 },
-  dateSection: { marginBottom: 8 },
-  harvest: { fontSize: 14, opacity: 0.8, marginTop: 4 },
-  error: { color: palette.danger, marginBottom: 12 },
-  hint: { textAlign: 'center', opacity: 0.6, marginTop: 8 },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    center: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
+    message: { textAlign: 'center', opacity: 0.7 },
+    successTitle: { textAlign: 'center', fontSize: 22, fontWeight: 'bold' },
+    content: { padding: 24 },
+    heading: { fontSize: 20, fontWeight: '600', marginBottom: 12 },
+    card: {
+      borderWidth: 1,
+      borderColor: palette.border,
+      borderRadius: 10,
+      padding: 14,
+      marginBottom: 10,
+    },
+    cardSelected: { borderColor: palette.accent, borderWidth: 2 },
+    season: { fontSize: 17, fontWeight: '600', marginBottom: 4 },
+    line: { fontSize: 14, opacity: 0.8, lineHeight: 20 },
+    disclaimer: { fontSize: 12, opacity: 0.6, marginBottom: 20 },
+    dateSection: { marginBottom: 8 },
+    harvest: { fontSize: 14, opacity: 0.8, marginTop: 4 },
+    error: { color: palette.danger, marginBottom: 12 },
+    hint: { textAlign: 'center', opacity: 0.6, marginTop: 8 },
+  });

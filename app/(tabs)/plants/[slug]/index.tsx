@@ -9,9 +9,10 @@ import { MAX_ACTIVE_CROPS, canAddCrop, describeCropError } from '@/features/crop
 import { useFarm } from '@/features/farm';
 import { usePlant } from '@/features/plants';
 import { formatDate } from '@/utils/dates';
-import { palette } from '@/constants/Colors';
+import { type Palette, useThemedStyles } from '@/theme';
 
 export default function PlantDetailsScreen() {
+  const styles = useThemedStyles(createStyles);
   const tabBarSpace = useTabBarSpace();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
@@ -113,17 +114,18 @@ export default function PlantDetailsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  message: { textAlign: 'center', opacity: 0.7 },
-  content: { padding: 24 },
-  image: { alignItems: 'center', marginBottom: 20 },
-  name: { fontSize: 28, fontWeight: 'bold', marginBottom: 8 },
-  description: { fontSize: 16, lineHeight: 22, opacity: 0.85 },
-  actions: { marginTop: 24, gap: 8 },
-  added: { textAlign: 'center', fontSize: 16, fontWeight: '600' },
-  note: { textAlign: 'center', opacity: 0.7 },
-  error: { color: palette.danger, textAlign: 'center' },
-  heading: { fontSize: 18, fontWeight: '600', marginTop: 28, marginBottom: 6 },
-  placeholder: { fontSize: 14, opacity: 0.6, lineHeight: 20 },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    center: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
+    message: { textAlign: 'center', opacity: 0.7 },
+    content: { padding: 24 },
+    image: { alignItems: 'center', marginBottom: 20 },
+    name: { fontSize: 28, fontWeight: 'bold', marginBottom: 8 },
+    description: { fontSize: 16, lineHeight: 22, opacity: 0.85 },
+    actions: { marginTop: 24, gap: 8 },
+    added: { textAlign: 'center', fontSize: 16, fontWeight: '600' },
+    note: { textAlign: 'center', opacity: 0.7 },
+    error: { color: palette.danger, textAlign: 'center' },
+    heading: { fontSize: 18, fontWeight: '600', marginTop: 28, marginBottom: 6 },
+    placeholder: { fontSize: 14, opacity: 0.6, lineHeight: 20 },
+  });

@@ -1,6 +1,6 @@
 import { ActivityIndicator } from 'react-native';
 import { Text } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { usePalette } from '@/theme';
 import { StateLayout } from './StateLayout';
 
 interface LoadingStateProps {
@@ -11,6 +11,7 @@ interface LoadingStateProps {
 }
 
 export function LoadingState({ message, fullScreen, safeArea }: LoadingStateProps) {
+  const palette = usePalette();
   return (
     <StateLayout fullScreen={fullScreen} safeArea={safeArea}>
       <ActivityIndicator

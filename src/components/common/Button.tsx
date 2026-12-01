@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { type Palette, usePalette, useThemedStyles } from '@/theme';
 
 interface ButtonProps {
   title: string;
@@ -11,6 +11,8 @@ interface ButtonProps {
 }
 
 export function Button({ title, onPress, loading, disabled, variant = 'primary' }: ButtonProps) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const inactive = disabled || loading;
   return (
     <Pressable
@@ -25,7 +27,7 @@ export function Button({ title, onPress, loading, disabled, variant = 'primary' 
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? palette.onAccent : palette.accent} />
+        <ActivityIndicator color={variant === 'primary' ? palette.onAccent : palette.link} />
       ) : (
         <Text style={variant === 'primary' ? styles.primaryText : styles.linkText}>{title}</Text>
       )}
@@ -33,11 +35,12 @@ export function Button({ title, onPress, loading, disabled, variant = 'primary' 
   );
 }
 
-const styles = StyleSheet.create({
-  base: { borderRadius: 8, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
-  primary: { backgroundColor: palette.accent },
-  link: { backgroundColor: 'transparent' },
-  inactive: { opacity: 0.5 },
-  primaryText: { color: palette.onAccent, fontSize: 16, fontWeight: '600' },
-  linkText: { fontSize: 14, color: palette.accent, fontWeight: '600' },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    base: { borderRadius: 8, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
+    primary: { backgroundColor: palette.accent },
+    link: { backgroundColor: 'transparent' },
+    inactive: { opacity: 0.5 },
+    primaryText: { color: palette.onAccent, fontSize: 16, fontWeight: '600' },
+    linkText: { fontSize: 14, color: palette.link, fontWeight: '600' },
+  });

@@ -1,12 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/components/navigation';
 import { Button, FormField } from '@/components/common';
 import { Text, View } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { type Palette, usePalette, useThemeMode, useThemedStyles } from '@/theme';
 import { useAuth } from '@/features/auth';
 import { useFarm } from '@/features/farm';
 import {
@@ -16,6 +23,9 @@ import {
 } from '@/features/onboarding';
 
 export default function SettingsScreen() {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
+  const { mode, setMode } = useThemeMode();
   const router = useRouter();
   const tabBarSpace = useTabBarSpace();
   const insets = useSafeAreaInsets();
@@ -102,6 +112,19 @@ export default function SettingsScreen() {
             disabled={!changed}
           />
         </View>
+        <View style={styles.appearance}>
+          <View style={styles.appearanceText}>
+            <Text style={styles.appearanceTitle}>Dark mode</Text>
+            <Text style={styles.appearanceHint}>A dark green background with cream boxes.</Text>
+          </View>
+          <Switch
+            accessibilityLabel="Dark mode"
+            value={mode === 'dark'}
+            onValueChange={(on) => setMode(on ? 'dark' : 'light')}
+            trackColor={{ false: palette.border, true: palette.accent }}
+            thumbColor={mode === 'dark' ? palette.onAccent : palette.panel}
+          />
+        </View>
         <View style={styles.actions}>
           <Button title="Sign out" onPress={signOut} />
         </View>
@@ -110,17 +133,28 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  container: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  titleRow: { justifyContent: 'center', marginVertical: 12 },
-  back: { position: 'absolute', left: 16, zIndex: 1 },
-  screenTitle: { fontSize: 22, fontWeight: 'bold', textAlign: 'center' },
-  title: { fontSize: 20, fontWeight: 'bold' },
-  subtitle: { fontSize: 14, opacity: 0.6, marginTop: 8 },
-  farm: { fontSize: 16, marginTop: 20 },
-  location: { marginTop: 24, alignSelf: 'stretch' },
-  error: { color: palette.danger, marginBottom: 12 },
-  success: { opacity: 0.8, marginBottom: 12 },
-  actions: { marginTop: 24, alignSelf: 'stretch' },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    container: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+    titleRow: { justifyContent: 'center', marginVertical: 12 },
+    back: { position: 'absolute', left: 16, zIndex: 1 },
+    screenTitle: { fontSize: 22, fontWeight: 'bold', textAlign: 'center' },
+    title: { fontSize: 20, fontWeight: 'bold' },
+    subtitle: { fontSize: 14, opacity: 0.6, marginTop: 8 },
+    farm: { fontSize: 16, marginTop: 20 },
+    location: { marginTop: 24, alignSelf: 'stretch' },
+    error: { color: palette.danger, marginBottom: 12 },
+    success: { opacity: 0.8, marginBottom: 12 },
+    appearance: {
+      marginTop: 24,
+      alignSelf: 'stretch',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    appearanceText: { flex: 1 },
+    appearanceTitle: { fontSize: 16, fontWeight: '600' },
+    appearanceHint: { fontSize: 13, opacity: 0.6, marginTop: 2 },
+    actions: { marginTop: 24, alignSelf: 'stretch' },
+  });

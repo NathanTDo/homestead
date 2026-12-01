@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet } from 'react-native';
-import { Text, useThemeColor, View } from '@/components/Themed';
+import { Text, View } from '@/components/Themed';
+import { usePalette } from '@/theme';
 
 interface CalendarHeaderProps {
   /** e.g. "March 2025" */
@@ -10,7 +11,7 @@ interface CalendarHeaderProps {
 }
 
 export function CalendarHeader({ label, onPrevious, onNext }: CalendarHeaderProps) {
-  const color = useThemeColor({}, 'text');
+  const color = usePalette().calendarFrameText;
   return (
     <View style={styles.container}>
       <Pressable
@@ -21,7 +22,7 @@ export function CalendarHeader({ label, onPrevious, onNext }: CalendarHeaderProp
       >
         <Ionicons name="chevron-back" size={26} color={color} />
       </Pressable>
-      <Text accessibilityRole="header" style={styles.label}>
+      <Text accessibilityRole="header" style={[styles.label, { color }]}>
         {label}
       </Text>
       <Pressable

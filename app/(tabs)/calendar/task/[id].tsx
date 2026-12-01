@@ -16,9 +16,10 @@ import { useTask } from '@/features/calendar';
 import { getErrorMessage } from '@/utils/errors';
 import * as taskRepository from '@/repositories/taskRepository';
 import { formatDate, isoDateFromLocal } from '@/utils/dates';
-import { palette } from '@/constants/Colors';
+import { type Palette, useThemedStyles } from '@/theme';
 
 export default function TaskDetailScreen() {
+  const styles = useThemedStyles(createStyles);
   const tabBarSpace = useTabBarSpace();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: task, loading, error, offline, reload, refresh } = useTask(id);
@@ -106,6 +107,7 @@ export default function TaskDetailScreen() {
 }
 
 function Detail({ label, value }: { label: string; value: string }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.detail}>
       <Text style={styles.detailLabel}>{label}</Text>
@@ -114,19 +116,20 @@ function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  message: { textAlign: 'center', opacity: 0.7 },
-  content: { padding: 24 },
-  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  swatch: { width: 12, height: 12, borderRadius: 6 },
-  type: { fontSize: 14, opacity: 0.7 },
-  title: { fontSize: 26, fontWeight: 'bold', marginBottom: 20 },
-  doneTitle: { textDecorationLine: 'line-through', opacity: 0.6 },
-  detail: { marginBottom: 14 },
-  detailLabel: { fontSize: 12, fontWeight: '600', opacity: 0.6, textTransform: 'uppercase' },
-  detailValue: { fontSize: 16, marginTop: 2, lineHeight: 22 },
-  actions: { marginTop: 16, gap: 8 },
-  note: { textAlign: 'center', opacity: 0.6 },
-  error: { color: palette.danger, textAlign: 'center' },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    center: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
+    message: { textAlign: 'center', opacity: 0.7 },
+    content: { padding: 24 },
+    typeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+    swatch: { width: 12, height: 12, borderRadius: 6 },
+    type: { fontSize: 14, opacity: 0.7 },
+    title: { fontSize: 26, fontWeight: 'bold', marginBottom: 20 },
+    doneTitle: { textDecorationLine: 'line-through', opacity: 0.6 },
+    detail: { marginBottom: 14 },
+    detailLabel: { fontSize: 12, fontWeight: '600', opacity: 0.6, textTransform: 'uppercase' },
+    detailValue: { fontSize: 16, marginTop: 2, lineHeight: 22 },
+    actions: { marginTop: 16, gap: 8 },
+    note: { textAlign: 'center', opacity: 0.6 },
+    error: { color: palette.danger, textAlign: 'center' },
+  });

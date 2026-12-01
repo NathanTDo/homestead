@@ -8,13 +8,15 @@ import { ErrorState, LoadingState } from '@/components/common';
 import { PlantOverview, TaskOverview } from '@/components/home';
 import { Text, View } from '@/components/Themed';
 import { WeatherWidget } from '@/components/weather';
-import { palette } from '@/constants/Colors';
+import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import { useFarm } from '@/features/farm';
 import { usePlants } from '@/features/plants';
 import { useUpcomingTasks } from '@/features/tasks';
 import type { Plant } from '@/types';
 
 export default function HomeScreen() {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -101,11 +103,12 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { paddingBottom: 24, paddingHorizontal: 16 },
-  titleRow: { justifyContent: 'center', marginVertical: 12 },
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center' },
-  cog: { position: 'absolute', right: 0 },
-  row: { flexDirection: 'row', gap: 12 },
-  half: { flex: 1 },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    container: { paddingBottom: 24, paddingHorizontal: 16 },
+    titleRow: { justifyContent: 'center', marginVertical: 12 },
+    title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center' },
+    cog: { position: 'absolute', right: 0 },
+    row: { flexDirection: 'row', gap: 12 },
+    half: { flex: 1 },
+  });

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { Text } from '@/components/Themed';
-import { palette } from '@/constants/Colors';
+import { usePalette } from '@/theme';
 import { Button } from './Button';
 import { StateLayout } from './StateLayout';
 
@@ -24,6 +24,7 @@ export function EmptyState({
   fullScreen = false,
   safeArea,
 }: EmptyStateProps) {
+  const palette = usePalette();
   return (
     <StateLayout fullScreen={fullScreen} safeArea={safeArea}>
       <Ionicons name={icon} size={36} color={palette.textMuted} />

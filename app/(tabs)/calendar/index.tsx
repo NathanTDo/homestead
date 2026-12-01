@@ -25,11 +25,12 @@ import {
 } from '@/features/calendar';
 import { useFarm } from '@/features/farm';
 import { usePlants } from '@/features/plants';
-import { palette } from '@/constants/Colors';
+import { type Palette, useThemedStyles } from '@/theme';
 import type { CalendarTask } from '@/types';
 import { todayIso } from '@/utils/dates';
 
 export default function CalendarScreen() {
+  const styles = useThemedStyles(createStyles);
   const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -153,17 +154,19 @@ export default function CalendarScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { paddingBottom: 32 },
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginVertical: 12 },
-  panel: {
-    marginHorizontal: 16,
-    padding: 8,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: palette.border,
-  },
-  filter: { paddingHorizontal: 16, paddingTop: 4 },
-  status: { marginTop: 16, paddingHorizontal: 24, gap: 12 },
-  message: { textAlign: 'center', opacity: 0.7 },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    content: { paddingBottom: 32 },
+    title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginVertical: 12 },
+    panel: {
+      marginHorizontal: 16,
+      padding: 8,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: palette.calendarFrameBorder,
+      backgroundColor: palette.calendarFrame,
+    },
+    filter: { paddingHorizontal: 16, paddingTop: 4 },
+    status: { marginTop: 16, paddingHorizontal: 24, gap: 12 },
+    message: { textAlign: 'center', opacity: 0.7 },
+  });

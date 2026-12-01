@@ -1,0 +1,33 @@
+# Tasks: Phase 14 — Light Mode
+
+## 1. Theme
+
+- [x] 1.1 Define the dark and light palettes with the new `panel`, `surface`, `onSurface` and `cardAccent` colors
+- [x] 1.2 Add `AppThemeProvider`, the hooks and the saved choice (`src/theme/`)
+- [x] 1.3 Make `Themed` read the palette and remove `useColorScheme`
+
+## 2. App
+
+- [x] 2.1 Move every component and screen from the fixed palette to the theme hooks
+- [x] 2.2 Pick the right color for each fill and its text (panels, accents, cards)
+- [x] 2.3 Make the navigation theme, status bar and date picker follow the look
+- [x] 2.4 Add the "Light mode" switch to the settings screen
+- [x] 2.5 Use the project owner's color scheme for the light look (with `nav`, `navIcon` and `link` colors)
+- [x] 2.6 Make the light look the standard, and turn the switch into "Dark mode"
+- [x] 2.7 Give the selected tab a cream circle, and the calendar a green frame with a cream inside
+
+## 3. Tests
+
+- [x] 3.1 Palette tests, including contrast
+- [x] 3.2 Storage and provider tests
+- [x] 3.3 Component and settings tests for the light look
+- [ ] 3.4 Check every screen in the light look by hand, the date picker, and a restart
+
+## 4. Documentation
+
+- [x] 4.1 Write this spec
+- [x] 4.2 Update the README and `docs/TESTING.md`
+
+## 5. Possible Follow-ups
+
+- [ ] 5.1 Follow the phone's light and dark setting

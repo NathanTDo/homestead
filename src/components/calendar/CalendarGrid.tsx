@@ -7,7 +7,7 @@ import {
   type GridWeek,
   type BarRange,
 } from '@/features/calendar';
-import { palette } from '@/constants/Colors';
+import { type Palette, useThemedStyles } from '@/theme';
 import type { CalendarTask } from '@/types';
 import { DateCell } from './DateCell';
 
@@ -28,6 +28,7 @@ export function CalendarGrid({
   harvestWindows = [],
   onSelectDate,
 }: CalendarGridProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
       <View style={styles.row}>
@@ -61,20 +62,21 @@ export function CalendarGrid({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: 8,
-    paddingVertical: 12,
-    borderRadius: 20,
-    backgroundColor: palette.card,
-  },
-  row: { flexDirection: 'row' },
-  weekday: {
-    flex: 1,
-    textAlign: 'center',
-    fontSize: 13,
-    fontWeight: '700',
-    color: palette.cardText,
-    paddingVertical: 6,
-  },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    container: {
+      paddingHorizontal: 8,
+      paddingVertical: 12,
+      borderRadius: 20,
+      backgroundColor: palette.calendarInside,
+    },
+    row: { flexDirection: 'row' },
+    weekday: {
+      flex: 1,
+      textAlign: 'center',
+      fontSize: 13,
+      fontWeight: '700',
+      color: palette.calendarInsideText,
+      paddingVertical: 6,
+    },
+  });

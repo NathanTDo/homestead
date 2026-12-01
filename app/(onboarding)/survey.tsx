@@ -24,7 +24,7 @@ import { MAX_ACTIVE_CROPS } from '@/features/crops';
 import { usePlants } from '@/features/plants';
 import { useScreenPadding } from '@/hooks/useScreenPadding';
 import type { Season } from '@/types';
-import { palette } from '@/constants/Colors';
+import { type Palette, useThemedStyles } from '@/theme';
 
 function toOptions<T extends string>(values: readonly T[]): ChipOption<T>[] {
   return values.map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }));
@@ -35,6 +35,7 @@ const SEASON_OPTIONS = toOptions(SEASONS);
 const EXPERIENCE_OPTIONS = toOptions(EXPERIENCE_LEVELS);
 
 export default function SurveyScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const screenPadding = useScreenPadding();
   const { answers, updateAnswers } = useOnboarding();
@@ -122,8 +123,9 @@ export default function SurveyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 24 },
-  error: { color: palette.danger, marginBottom: 12 },
-  actions: { gap: 8, marginBottom: 24 },
-});
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    title: { fontSize: 28, fontWeight: 'bold', marginBottom: 24 },
+    error: { color: palette.danger, marginBottom: 12 },
+    actions: { gap: 8, marginBottom: 24 },
+  });
