@@ -30,30 +30,32 @@ export function TaskOverview({ tasks, today, onPressTask, onSeeCalendar }: TaskO
           </Text>
         </View>
       ) : (
-        tasks.map((task, index) => (
-          <Pressable
-            key={task.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${task.title}, ${task.plant_name}, ${describeTaskDate(task.scheduled_date, today)}`}
-            onPress={() => onPressTask(task)}
-            style={[body.row, index > 0 && body.rowDivider]}
-          >
-            <View style={[styles.icon, { backgroundColor: getTaskColor(task.task_type) }]}>
-              <Ionicons name={TASK_TYPE_ICONS[task.task_type]} size={22} color="#fff" />
-            </View>
-            <View style={styles.rowText}>
-              <Text style={[styles.name, body.text]} numberOfLines={1}>
-                {task.title}
+        <View style={body.list}>
+          {tasks.map((task) => (
+            <Pressable
+              key={task.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${task.title}, ${task.plant_name}, ${describeTaskDate(task.scheduled_date, today)}`}
+              onPress={() => onPressTask(task)}
+              style={body.row}
+            >
+              <View style={[styles.icon, { backgroundColor: getTaskColor(task.task_type) }]}>
+                <Ionicons name={TASK_TYPE_ICONS[task.task_type]} size={22} color="#fff" />
+              </View>
+              <View style={styles.rowText}>
+                <Text style={[styles.name, body.itemText]} numberOfLines={1}>
+                  {task.title}
+                </Text>
+                <Text style={[styles.plant, body.itemMuted]} numberOfLines={1}>
+                  {task.plant_name}
+                </Text>
+              </View>
+              <Text style={[styles.date, body.itemText]}>
+                {describeTaskDate(task.scheduled_date, today)}
               </Text>
-              <Text style={[styles.plant, body.muted]} numberOfLines={1}>
-                {task.plant_name}
-              </Text>
-            </View>
-            <Text style={[styles.date, body.text]}>
-              {describeTaskDate(task.scheduled_date, today)}
-            </Text>
-          </Pressable>
-        ))
+            </Pressable>
+          ))}
+        </View>
       )}
     </SectionCard>
   );

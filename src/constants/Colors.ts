@@ -57,6 +57,12 @@ export interface Palette {
   sectionBodyLine: string;
   /** The filled part of a progress bar in a section body. */
   sectionBodyAccent: string;
+  /** Each plant or task tile in a section body, so the items stand apart. */
+  sectionItem: string;
+  /** Text on a plant or task tile. */
+  sectionItemText: string;
+  /** The empty part of a progress bar on a tile. */
+  sectionItemTrack: string;
   /** Text links and small text buttons on the background or a panel. */
   link: string;
   /** Main text on the background. */
@@ -101,6 +107,9 @@ export const darkPalette: Palette = {
   sectionBodyText: '#143D24',
   sectionBodyLine: 'rgba(20, 61, 36, 0.15)',
   sectionBodyAccent: '#143D24',
+  sectionItem: 'rgba(20, 61, 36, 0.07)',
+  sectionItemText: '#143D24',
+  sectionItemTrack: 'rgba(20, 61, 36, 0.15)',
   link: '#E6EFD9',
   text: '#F1F6EA',
   textMuted: 'rgba(241, 246, 234, 0.65)',
@@ -138,13 +147,16 @@ export const lightPalette: Palette = {
   calendarFrameBorder: 'transparent',
   calendarInside: '#F3F5E9',
   calendarInsideText: '#163D2B',
-  // Home sections: a green label strip over a cream body, like the calendar.
+  // Home sections: all in the label green, with each plant or task on its own cream tile.
   sectionLabel: '#163D2B',
   sectionLabelText: '#F3F5E9',
-  sectionBody: '#F3F5E9',
-  sectionBodyText: '#163D2B',
-  sectionBodyLine: 'rgba(22, 61, 43, 0.15)',
+  sectionBody: '#163D2B',
+  sectionBodyText: '#F3F5E9',
+  sectionBodyLine: 'rgba(243, 245, 233, 0.2)',
   sectionBodyAccent: '#20C56A',
+  sectionItem: '#F3F5E9',
+  sectionItemText: '#163D2B',
+  sectionItemTrack: 'rgba(22, 61, 43, 0.15)',
   // The bright accent is too light to read as text on the light background, so links use a
   // deeper green from the same family.
   link: '#0B6B36',

@@ -146,14 +146,18 @@ describe('HomeScreen plant overview', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Show less' }));
     expect(screen.queryByRole('button', { name: 'Peas' })).toBeNull();
   });
-  it('separates the plant rows with a line, but not above the first one', async () => {
+  it('puts each plant on its own tile, with a gap between the tiles', async () => {
     mockCrops = CATALOG.slice(0, 3).map(crop);
     await render(<HomeScreen />);
-    const border = async (name: string) =>
-      StyleSheet.flatten((await screen.findByRole('button', { name })).props.style).borderTopWidth;
-    expect(await border('Garlic')).toBeUndefined();
-    expect(await border('Kale')).toBeGreaterThan(0);
-    expect(await border('Kohlrabi')).toBeGreaterThan(0);
+    const garlic = await screen.findByRole('button', { name: 'Garlic' });
+    const kale = screen.getByRole('button', { name: 'Kale' });
+    for (const row of [garlic, kale]) {
+      const rowStyle = StyleSheet.flatten(row.props.style);
+      expect(rowStyle.borderRadius).toBeGreaterThan(0);
+      expect(rowStyle.backgroundColor).toBeTruthy();
+      expect(rowStyle.borderTopWidth).toBeUndefined();
+    }
+    expect(StyleSheet.flatten(garlic.parent!.props.style).gap).toBe(8);
   });
   it('has no Show more button for three plants or fewer', async () => {
     mockCrops = CATALOG.slice(0, 3).map(crop);
@@ -240,14 +244,16 @@ describe('HomeScreen task overview', () => {
     await screen.findByText('No upcoming tasks');
     expect(getUpcomingTasks).toHaveBeenCalledWith(iso(0), 3);
   });
-  it('sits below the plants section and separates its rows', async () => {
+  it('sits below the plants section and puts each task on its own tile', async () => {
     mockCrops = [crop(CATALOG[0])];
     getUpcomingTasks.mockResolvedValue([task({ id: 'a' }), task({ id: 'b', title: 'Other' })]);
     await render(<HomeScreen />);
     const first = await screen.findByRole('button', { name: /^Water the plants/ });
     const second = screen.getByRole('button', { name: /^Other/ });
-    expect(StyleSheet.flatten(first.props.style).borderTopWidth).toBeUndefined();
-    expect(StyleSheet.flatten(second.props.style).borderTopWidth).toBeGreaterThan(0);
+    for (const row of [first, second]) {
+      expect(StyleSheet.flatten(row.props.style).borderRadius).toBeGreaterThan(0);
+    }
+    expect(StyleSheet.flatten(first.parent!.props.style).gap).toBe(8);
     const text = JSON.stringify(screen.toJSON());
     expect(text.indexOf('Your Plants')).toBeLessThan(text.indexOf('Upcoming Tasks'));
   });

@@ -38,29 +38,31 @@ export function PlantOverview({ plants, onPressPlant, onViewAll }: PlantOverview
         </View>
       ) : (
         <>
-          {shown.map((plant, index) => (
-            <Pressable
-              key={plant.id}
-              accessibilityRole="button"
-              accessibilityLabel={plant.name}
-              onPress={() => onPressPlant(plant)}
-              style={[body.row, index > 0 && body.rowDivider]}
-            >
-              <PlantImage plant={plant} size={56} />
-              <View style={styles.rowText}>
-                <Text style={[styles.name, body.text]} numberOfLines={1}>
-                  {plant.name}
-                </Text>
-                {/* The progress logic is not decided yet, so every bar starts empty. */}
-                <ProgressBar
-                  progress={0}
-                  label={`${plant.name} milestone progress`}
-                  color={palette.sectionBodyAccent}
-                  trackColor={palette.sectionBodyLine}
-                />
-              </View>
-            </Pressable>
-          ))}
+          <View style={body.list}>
+            {shown.map((plant) => (
+              <Pressable
+                key={plant.id}
+                accessibilityRole="button"
+                accessibilityLabel={plant.name}
+                onPress={() => onPressPlant(plant)}
+                style={body.row}
+              >
+                <PlantImage plant={plant} size={56} />
+                <View style={styles.rowText}>
+                  <Text style={[styles.name, body.itemText]} numberOfLines={1}>
+                    {plant.name}
+                  </Text>
+                  {/* The progress logic is not decided yet, so every bar starts empty. */}
+                  <ProgressBar
+                    progress={0}
+                    label={`${plant.name} milestone progress`}
+                    color={palette.sectionBodyAccent}
+                    trackColor={palette.sectionItemTrack}
+                  />
+                </View>
+              </Pressable>
+            ))}
+          </View>
           {canExpand ? (
             <Pressable
               accessibilityRole="button"
@@ -82,7 +84,7 @@ export function PlantOverview({ plants, onPressPlant, onViewAll }: PlantOverview
 const styles = StyleSheet.create({
   rowText: { backgroundColor: 'transparent', flex: 1, gap: 8 },
   name: { fontSize: 16, fontWeight: '500' },
-  more: { alignItems: 'center', paddingTop: 4, paddingBottom: 12 },
+  more: { alignItems: 'center', paddingBottom: 12 },
   emptyText: { fontSize: 16 },
   emptyHint: { fontSize: 14 },
 });

@@ -16,6 +16,8 @@
 - [x] 2.6 Make the light look the standard, and turn the switch into "Dark mode"
 - [x] 2.7 Give the selected tab a cream circle, and the calendar a green frame with a cream inside
 - [x] 2.8 Build the home sections like the calendar: a green frame with the title around a cream body (`SectionCard`)
+- [x] 2.9 Put each plant and task on its own tile with a gap, instead of rows joined by lines
+- [x] 2.10 Make the home section body the label green, with cream tiles
 
 ## 3. Tests
 

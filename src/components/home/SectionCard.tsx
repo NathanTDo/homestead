@@ -11,8 +11,9 @@ interface SectionCardProps {
 }
 
 /**
- * A home section, built like the calendar: a dark green frame with the title and an optional
- * link at the top, around a cream body with rounded corners that holds the content.
+ * A home section: a card with the title and an optional link at the top, and a body that holds
+ * the content. In the light look the whole card is the label green, and each item sits on its
+ * own cream tile.
  */
 export function SectionCard({ title, action, children }: SectionCardProps) {
   const styles = useThemedStyles(createStyles);
@@ -38,19 +39,20 @@ export function SectionCard({ title, action, children }: SectionCardProps) {
 /** Shared styles for the content inside a section body. */
 export const createSectionBodyStyles = (palette: Palette) =>
   StyleSheet.create({
+    // The items sit apart, each on its own rounded tile, with a gap between them.
+    list: { backgroundColor: 'transparent', gap: 8, paddingVertical: 8 },
     row: {
-      backgroundColor: 'transparent',
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      paddingVertical: 12,
-    },
-    rowDivider: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: palette.sectionBodyLine,
+      padding: 10,
+      borderRadius: 14,
+      backgroundColor: palette.sectionItem,
     },
     text: { color: palette.sectionBodyText },
     muted: { color: palette.sectionBodyText, opacity: 0.6 },
+    itemText: { color: palette.sectionItemText },
+    itemMuted: { color: palette.sectionItemText, opacity: 0.6 },
     link: {
       fontSize: 14,
       fontWeight: '600',
@@ -85,8 +87,8 @@ const createStyles = (palette: Palette) =>
       textDecorationLine: 'underline',
     },
     body: {
-      paddingHorizontal: 12,
-      paddingVertical: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 0,
       borderRadius: 20,
       backgroundColor: palette.sectionBody,
     },
