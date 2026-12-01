@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StyleSheet } from 'react-native';
 import SettingsScreen from '../../app/(tabs)/settings';
-import { PlantOverview } from '../../src/components/home';
+import { PlantOverview, TaskOverview } from '../../src/components/home';
 import { WeatherWidget } from '../../src/components/weather';
 import { FloatingTabBar } from '../../src/components/navigation';
 import { Text } from '../../src/components/Themed';
@@ -53,19 +53,44 @@ describe('light mode', () => {
     expect(style(await screen.findByTestId('t')).color).toBe(darkPalette.text);
   });
 
-  it('makes the cards dark green, with light text on them', async () => {
+  it('splits a home section into a green label over a cream body', async () => {
     const ui = <PlantOverview plants={[plant]} onPressPlant={() => {}} onViewAll={() => {}} />;
     await renderIn('light', ui);
     const title = await screen.findByRole('header', { name: 'Your Plants' });
-    expect(style(title).color).toBe(lightPalette.cardText);
-    expect(style(title.parent!.parent!).backgroundColor).toBe(lightPalette.card);
+    expect(style(title).color).toBe(lightPalette.sectionLabelText);
+    // Like the calendar: a dark green frame with the title, around a rounded cream body.
+    const frame = style(screen.getByTestId('Your Plants-label').parent!);
+    expect(frame).toMatchObject({ backgroundColor: '#163D2B', padding: 8, borderRadius: 24 });
+    expect(style(screen.getByTestId('Your Plants-body'))).toMatchObject({
+      backgroundColor: '#F3F5E9',
+      borderRadius: 20,
+    });
+    // The link on the label stays light, and the plant name in the body is dark.
+    expect(style(screen.getByText('View all')).color).toBe(lightPalette.sectionLabelText);
+    expect(style(screen.getByText('Kale')).color).toBe(lightPalette.sectionBodyText);
   });
 
-  it('keeps the cream cards in dark mode', async () => {
+  it('gives the Upcoming Tasks section the same label and body', async () => {
+    const ui = (
+      <TaskOverview tasks={[]} today="2026-03-10" onPressTask={() => {}} onSeeCalendar={() => {}} />
+    );
+    await renderIn('light', ui);
+    await screen.findByRole('header', { name: 'Upcoming Tasks' });
+    expect(style(screen.getByTestId('Upcoming Tasks-label').parent!).backgroundColor).toBe(
+      '#163D2B',
+    );
+    expect(style(screen.getByTestId('Upcoming Tasks-body')).backgroundColor).toBe('#F3F5E9');
+    expect(style(screen.getByText('No upcoming tasks')).color).toBe(lightPalette.sectionBodyText);
+  });
+
+  it('keeps one cream card in dark mode', async () => {
     const ui = <PlantOverview plants={[plant]} onPressPlant={() => {}} onViewAll={() => {}} />;
     await renderIn('dark', ui);
-    const title = await screen.findByRole('header', { name: 'Your Plants' });
-    expect(style(title.parent!.parent!).backgroundColor).toBe(darkPalette.card);
+    await screen.findByRole('header', { name: 'Your Plants' });
+    expect(style(screen.getByTestId('Your Plants-label').parent!).backgroundColor).toBe(
+      darkPalette.card,
+    );
+    expect(style(screen.getByTestId('Your Plants-body')).backgroundColor).toBe(darkPalette.card);
   });
 
   it('gives panels the light panel color, so their normal text stays readable', async () => {

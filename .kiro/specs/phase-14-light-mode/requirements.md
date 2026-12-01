@@ -8,15 +8,16 @@ The light look became the standard look of the app. The original dark look stays
 
 The app shall have a light look with these colors, from the project owner's scheme:
 
-| Element                                                                           | Color                                                                                                                        |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Main background                                                                   | `#E4ECD5`                                                                                                                    |
-| Main cards (the calendar, the home sections, the profile streak card)             | `#163D2B`                                                                                                                    |
-| Navigation (the floating tab bars)                                                | `#1E5130`                                                                                                                    |
-| Accent and buttons (primary buttons, selected chips, today's date, progress fill) | `#20C56A`                                                                                                                    |
-| Calendar                                                                          | A frame in the main card green (`#163D2B`) with the month name in cream, and a cream (`#F3F5E9`) inside with dark green days |
-| Secondary text on cards                                                           | `#B5CBB7`                                                                                                                    |
-| Primary text on cards                                                             | `#F3F5E9`                                                                                                                    |
+| Element                                                                           | Color                                                                                                                                                                         |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Main background                                                                   | `#E4ECD5`                                                                                                                                                                     |
+| Main cards (the calendar, the home sections, the profile streak card)             | `#163D2B`                                                                                                                                                                     |
+| Navigation (the floating tab bars)                                                | `#1E5130`                                                                                                                                                                     |
+| Accent and buttons (primary buttons, selected chips, today's date, progress fill) | `#20C56A`                                                                                                                                                                     |
+| Home sections (Your Plants, Upcoming Tasks)                                       | Built like the calendar: a frame in the main card green (`#163D2B`) with the title and link in cream at the top, around a rounded cream (`#F3F5E9`) body with dark green text |
+| Calendar                                                                          | A frame in the main card green (`#163D2B`) with the month name in cream, and a cream (`#F3F5E9`) inside with dark green days                                                  |
+| Secondary text on cards                                                           | `#B5CBB7`                                                                                                                                                                     |
+| Primary text on cards                                                             | `#F3F5E9`                                                                                                                                                                     |
 
 ### REQ-002: Text
 

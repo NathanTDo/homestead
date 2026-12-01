@@ -1,0 +1,93 @@
+import { Pressable, StyleSheet } from 'react-native';
+import { Text, View } from '@/components/Themed';
+import { type Palette, useThemedStyles } from '@/theme';
+
+interface SectionCardProps {
+  /** Shown on the label strip, e.g. "Your Plants". */
+  title: string;
+  /** A text button at the right of the label strip, e.g. "View all". */
+  action?: { label: string; onPress: () => void };
+  children: React.ReactNode;
+}
+
+/**
+ * A home section, built like the calendar: a dark green frame with the title and an optional
+ * link at the top, around a cream body with rounded corners that holds the content.
+ */
+export function SectionCard({ title, action, children }: SectionCardProps) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.card}>
+      <View testID={`${title}-label`} style={styles.label}>
+        <Text accessibilityRole="header" style={styles.title}>
+          {title}
+        </Text>
+        {action ? (
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={action.onPress}>
+            <Text style={styles.action}>{action.label}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <View testID={`${title}-body`} style={styles.body}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** Shared styles for the content inside a section body. */
+export const createSectionBodyStyles = (palette: Palette) =>
+  StyleSheet.create({
+    row: {
+      backgroundColor: 'transparent',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingVertical: 12,
+    },
+    rowDivider: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: palette.sectionBodyLine,
+    },
+    text: { color: palette.sectionBodyText },
+    muted: { color: palette.sectionBodyText, opacity: 0.6 },
+    link: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: palette.sectionBodyText,
+      textDecorationLine: 'underline',
+    },
+    empty: { backgroundColor: 'transparent', alignItems: 'center', paddingVertical: 12, gap: 6 },
+  });
+
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    // The same shape as the calendar: an 8 px frame around a body with smaller corners.
+    card: {
+      marginTop: 16,
+      padding: 8,
+      borderRadius: 24,
+      backgroundColor: palette.sectionLabel,
+    },
+    label: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 8,
+      paddingTop: 4,
+      paddingBottom: 12,
+    },
+    title: { fontSize: 18, fontWeight: '600', color: palette.sectionLabelText },
+    action: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: palette.sectionLabelText,
+      textDecorationLine: 'underline',
+    },
+    body: {
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: 20,
+      backgroundColor: palette.sectionBody,
+    },
+  });

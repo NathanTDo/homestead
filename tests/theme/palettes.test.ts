@@ -83,6 +83,14 @@ describe('palettes', () => {
     expect(lightPalette.calendarInside).toBe('#F3F5E9');
   });
 
+  it('splits home sections into a green label and a cream body in the light look only', () => {
+    expect(lightPalette.sectionLabel).toBe(lightPalette.card);
+    expect(lightPalette.sectionBody).toBe('#F3F5E9');
+    expect(darkPalette.sectionLabel).toBe(darkPalette.card);
+    expect(darkPalette.sectionBody).toBe(darkPalette.card);
+    expect(darkPalette.sectionBodyText).toBe(darkPalette.cardText);
+  });
+
   it('keeps the dark look’s calendar and selected tab as they were', () => {
     expect(darkPalette.calendarInside).toBe(darkPalette.card);
     expect(darkPalette.calendarInsideText).toBe(darkPalette.cardText);
