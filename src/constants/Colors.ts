@@ -45,6 +45,18 @@ export interface Palette {
   calendarInside: string;
   /** Day numbers and weekday letters inside the calendar. */
   calendarInsideText: string;
+  /** The label strip at the top of a home section ("Your Plants", "Upcoming Tasks"). */
+  sectionLabel: string;
+  /** The title and link on the label strip. */
+  sectionLabelText: string;
+  /** The body of a home section, under the label. */
+  sectionBody: string;
+  /** Text in the body of a home section. */
+  sectionBodyText: string;
+  /** Lines between rows, and empty progress bars, in a section body. */
+  sectionBodyLine: string;
+  /** The filled part of a progress bar in a section body. */
+  sectionBodyAccent: string;
   /** Text links and small text buttons on the background or a panel. */
   link: string;
   /** Main text on the background. */
@@ -82,6 +94,13 @@ export const darkPalette: Palette = {
   calendarFrameBorder: 'rgba(241, 246, 234, 0.3)',
   calendarInside: '#E4EDD6',
   calendarInsideText: '#143D24',
+  // One cream card: the label and the body share the card colors.
+  sectionLabel: '#E4EDD6',
+  sectionLabelText: '#143D24',
+  sectionBody: '#E4EDD6',
+  sectionBodyText: '#143D24',
+  sectionBodyLine: 'rgba(20, 61, 36, 0.15)',
+  sectionBodyAccent: '#143D24',
   link: '#E6EFD9',
   text: '#F1F6EA',
   textMuted: 'rgba(241, 246, 234, 0.65)',
@@ -119,6 +138,13 @@ export const lightPalette: Palette = {
   calendarFrameBorder: 'transparent',
   calendarInside: '#F3F5E9',
   calendarInsideText: '#163D2B',
+  // Home sections: a green label strip over a cream body, like the calendar.
+  sectionLabel: '#163D2B',
+  sectionLabelText: '#F3F5E9',
+  sectionBody: '#F3F5E9',
+  sectionBodyText: '#163D2B',
+  sectionBodyLine: 'rgba(22, 61, 43, 0.15)',
+  sectionBodyAccent: '#20C56A',
   // The bright accent is too light to read as text on the light background, so links use a
   // deeper green from the same family.
   link: '#0B6B36',

@@ -15,6 +15,7 @@
 - [x] 2.5 Use the project owner's color scheme for the light look (with `nav`, `navIcon` and `link` colors)
 - [x] 2.6 Make the light look the standard, and turn the switch into "Dark mode"
 - [x] 2.7 Give the selected tab a cream circle, and the calendar a green frame with a cream inside
+- [x] 2.8 Build the home sections like the calendar: a green frame with the title around a cream body (`SectionCard`)
 
 ## 3. Tests
 

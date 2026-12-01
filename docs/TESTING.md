@@ -182,8 +182,8 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
   `theme/storage` (saved values, invalid values, storage errors).
 - Component tests: `theme/provider` (light without a provider, nothing shown until the saved choice is
   read, starting in the saved look, switching and saving) and `theme/lightMode` (themed text, green
-  cards, panels, the tab bars and their cream selected circle, the calendar frame and inside, and
-  the Dark mode switch).
+  cards, panels, the tab bars and their cream selected circle, the calendar frame and inside, the home section label and body,
+  and the Dark mode switch).
 - Manual: every screen in both looks, the date picker, and a restart with dark mode on.
 
 ## Known gaps
