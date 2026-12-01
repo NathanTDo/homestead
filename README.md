@@ -144,9 +144,86 @@ onboarding, add a crop, tap **Set up schedule**, and check the Calendar tab.
 
 You can also browse the database in Supabase Studio at http://127.0.0.1:54323.
 
-### Stopping
+## Starting and stopping (day to day)
 
-`supabase stop` stops the stack and keeps your data. `supabase start` brings it back.
+After the one-time setup above, this is all you need each day. The app runs as three parts:
+the local Supabase backend (in Docker), the Edge Function server, and Expo. The last two each run
+in their own terminal.
+
+### Start everything
+
+1. Open **Docker Desktop** and wait until it says it is running.
+2. Terminal 1, in the project folder: start the backend and check it.
+
+   ```bash
+   supabase start
+   supabase status
+   ```
+
+   `supabase status` should say the local setup is running. If it lists services such as the API
+   or auth as stopped, run `supabase stop` and then `supabase start`. Your data is kept.
+
+3. Using a physical phone? Check that `.env` still has your computer's current address, which
+   changes when you switch Wi-Fi networks:
+
+   ```bash
+   ipconfig getifaddr en0              # your Mac's address now
+   grep EXPO_PUBLIC_SUPABASE_URL .env  # the address the app will use
+   ```
+
+   If they differ, update `.env` in one step:
+
+   ```bash
+   sed -i '' "s#^EXPO_PUBLIC_SUPABASE_URL=.*#EXPO_PUBLIC_SUPABASE_URL=http://$(ipconfig getifaddr en0):54321#" .env
+   ```
+
+4. Terminal 2: serve the Edge Function and leave it running.
+
+   ```bash
+   supabase functions serve
+   ```
+
+5. Terminal 3: start the app and leave it running.
+
+   ```bash
+   npx expo start --clear
+   ```
+
+   Scan the QR code with your phone, or press `i` for the iOS Simulator.
+
+To check that the server address in `.env` works before you open the app, run this. It should
+print `200`:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" "$(grep '^EXPO_PUBLIC_SUPABASE_URL' .env | cut -d= -f2)/auth/v1/health"
+```
+
+### Shut everything down
+
+1. Terminal 3 (Expo): press `Ctrl+C`.
+2. Terminal 2 (Edge Function): press `Ctrl+C`.
+3. Any terminal, in the project folder: stop the backend. Your accounts, farms and tasks are kept
+   and come back with the next `supabase start`.
+
+   ```bash
+   supabase stop
+   ```
+
+4. Optional: quit Docker Desktop to free memory.
+
+Do **not** run `supabase stop --no-backup` or `supabase db reset` unless you mean to. Both delete
+your local data.
+
+### Restart after a change
+
+| What changed                         | What to do                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------------- |
+| App code (`app/`, `src/`)            | Nothing. Expo reloads by itself. Shake the phone and tap Reload if it looks stale. |
+| `.env`                               | Stop Expo with `Ctrl+C` and run `npx expo start --clear`.                          |
+| `package.json` (after a pull)        | Run `npm install`, then restart Expo with `npx expo start --clear`.                |
+| A new file in `supabase/migrations/` | Run `supabase migration up`. It applies only new migrations and keeps your data.   |
+| `supabase/functions/`                | Stop the function server with `Ctrl+C` and run `supabase functions serve` again.   |
+| Strange errors after a big change    | Restart Expo with `npx expo start --clear` to clear its cache.                     |
 
 ## Scripts
 
