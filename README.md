@@ -20,7 +20,7 @@ windows and recurring care tasks such as watering and fertilizing.
 5. **Calendar tab:** a month view with dots and counts for days that have tasks (watering is blue,
    milestones are green, other care is orange), a green bar across each harvest window (it takes
    the place of dots for maturity and the window's first and last day), a plant filter, a list of
-   each day's tasks, and a task page where you can mark watering, fertilizing and similar tasks
+   each day's tasks, and a task page where you can mark planting, watering, fertilizing and similar tasks
    done. Tap a day on the green bar to see its harvest window and what the bar stands for.
 6. **Home tab:** a weather box showing the current temperature, sky and today's high and low for
    your farm's location, and a "Your Plants" section with three of your plants, each with a

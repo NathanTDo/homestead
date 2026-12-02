@@ -33,6 +33,18 @@ describe('task completion', () => {
     });
   });
 
+  it('lets the user complete and un-complete the planting task', async () => {
+    const user = as(await data.createUser('planting'));
+    const { crops } = await createTestFarm(user, ['kale']);
+    const planting = await insertTask(admin, crops[0].id, {
+      type: 'planting',
+      date: '2025-03-01',
+      key: `${crops[0].id}:planting:2025-03-01`,
+      title: 'Planting',
+    });
+    expect((await taskRepository.completeTask(planting.id)).completed_at).not.toBeNull();
+    expect((await taskRepository.uncompleteTask(planting.id)).completed_at).toBeNull();
+  });
   it('stays completed when the task is read again, and after signing in again', async () => {
     const { user, task } = await userWithTask();
     await taskRepository.completeTask(task.id);

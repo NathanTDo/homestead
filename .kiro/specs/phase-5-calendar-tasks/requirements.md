@@ -47,6 +47,10 @@ Completed tasks shall be visually distinguished from pending tasks (e.g., strike
 ### REQ-012: Task Completion
 The user shall be able to mark a maintenance task as completed from the task detail view. Completing a task sets `completed_at` to the current timestamp.
 
+_Changed later: the planting task can also be completed, because planting is something the user does. The other milestones (germination, maturity, the harvest window) stay dates to watch for._
+
+_Also changed later: wherever tasks are listed (a day's task list, Upcoming Tasks on the home screen), planting comes before the other tasks of its day, such as watering._
+
 ### REQ-013: Task Completion Persistence
 Task completion shall persist in the database. When the app is reopened, completed tasks shall remain completed.
 

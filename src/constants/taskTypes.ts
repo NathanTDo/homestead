@@ -83,8 +83,36 @@ export function getTaskColor(type: TaskType): string {
   return TASK_TYPE_COLORS[type] ?? CATEGORY_COLORS[TASK_CATEGORY[type]];
 }
 
-/** Maintenance tasks can be ticked off by the user. Milestones are dates to watch for. */
+/**
+ * Sorts tasks on the same day: planting comes first, because it is the main task of its day.
+ * Other tasks keep the order they had. Use with a stable sort after sorting by date.
+ */
+export function compareTaskPriority(a: TaskType, b: TaskType): number {
+  const rank = (type: TaskType) => (type === 'planting' ? 0 : 1);
+  return rank(a) - rank(b);
+}
+
+/** Tasks sorted by date, with planting first on its day. Does not change the input. */
+export function sortTasksForDisplay<T extends { scheduled_date: string; task_type: TaskType }>(
+  tasks: readonly T[],
+): T[] {
+  return [...tasks].sort(
+    (a, b) =>
+      a.scheduled_date.localeCompare(b.scheduled_date) ||
+      compareTaskPriority(a.task_type, b.task_type),
+  );
+}
+
+/** Milestones the user does themselves, so they can tick them off like a care task. */
+const COMPLETABLE_MILESTONES: readonly TaskType[] = ['planting'];
+
+/**
+ * Care tasks and planting can be ticked off by the user. The other milestones (germination,
+ * maturity, the harvest window) are dates to watch for.
+ */
 export function canCompleteTask(type: TaskType): boolean {
   const category = TASK_CATEGORY[type];
-  return category === 'maintenance' || category === 'other';
+  return (
+    category === 'maintenance' || category === 'other' || COMPLETABLE_MILESTONES.includes(type)
+  );
 }

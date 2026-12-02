@@ -242,7 +242,7 @@ describe('HomeScreen task overview', () => {
   it('asks only for tasks from today onward', async () => {
     await render(<HomeScreen />);
     await screen.findByText('No upcoming tasks');
-    expect(getUpcomingTasks).toHaveBeenCalledWith(iso(0), 3);
+    expect(getUpcomingTasks).toHaveBeenCalledWith(iso(0), 50);
   });
   it('sits below the plants section and puts each task on its own tile', async () => {
     mockCrops = [crop(CATALOG[0])];
@@ -256,6 +256,33 @@ describe('HomeScreen task overview', () => {
     expect(StyleSheet.flatten(first.parent!.props.style).gap).toBe(8);
     const text = JSON.stringify(screen.toJSON());
     expect(text.indexOf('Your Plants')).toBeLessThan(text.indexOf('Upcoming Tasks'));
+  });
+  it('puts planting before watering on the same day, and shows only three', async () => {
+    getUpcomingTasks.mockResolvedValue([
+      task({ id: 'w1', title: 'Watering', task_type: 'watering', scheduled_date: iso(0) }),
+      task({
+        id: 'w2',
+        title: 'Watering',
+        task_type: 'watering',
+        scheduled_date: iso(0),
+        plant_name: 'Peas',
+      }),
+      task({
+        id: 'w3',
+        title: 'Watering',
+        task_type: 'watering',
+        scheduled_date: iso(0),
+        plant_name: 'Garlic',
+      }),
+      task({ id: 'p1', title: 'Planting', task_type: 'planting', scheduled_date: iso(0) }),
+    ]);
+    await render(<HomeScreen />);
+    const rows = await screen.findAllByRole('button', { name: /, Today$/ });
+    expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
+      'Planting, Kale, Today',
+      'Watering, Kale, Today',
+      'Watering, Peas, Today',
+    ]);
   });
   it('opens the task from a row and the calendar from See calendar', async () => {
     getUpcomingTasks.mockResolvedValue([task({ id: 'abc' })]);
