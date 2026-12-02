@@ -50,6 +50,10 @@ The home screen refreshes the tasks in `useFocusEffect`, skipping the first focu
 - **States:** inline `LoadingState` and `ErrorState` replace the card while loading or after a failure. They are independent of the plants section. An empty list shows a message inside the card, with "See calendar" still available.
 - **Icons:** planting leaf, germination sparkles, transplanting swap arrows, maturity check circle, harvest window begins and ends basket, watering water drop, fertilizing nutrition, pruning scissors, pest inspection bug, other circle.
 
+## See More (added later)
+
+`useUpcomingTasks` keeps up to `UPCOMING_TASK_MAX` (10) tasks after sorting. `TaskOverview` shows `UPCOMING_TASK_COUNT` (3) at first and adds `UPCOMING_TASK_STEP` (3) on each "See more", capped at 10 and at the number of tasks available. The button is hidden when nothing more can be shown.
+
 ## Testing
 
 - `tests/features/tasks.test.ts`: Today, Tomorrow (across month, year and leap day ends), short dates, `formatShortDate`, three tasks, an icon for every task type.

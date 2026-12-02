@@ -25,7 +25,11 @@ jest.mock('../../src/features/farm', () => ({
   useFarm: () => ({ farm: { name: 'Test Farm', location: mockLocation }, crops: mockCrops }),
 }));
 jest.mock('../../src/repositories/plantRepository', () => ({ searchPlants: jest.fn() }));
-jest.mock('../../src/repositories/taskRepository', () => ({ getUpcomingTasks: jest.fn() }));
+jest.mock('../../src/repositories/taskRepository', () => ({
+  getUpcomingTasks: jest.fn(),
+  completeTask: jest.fn(),
+  uncompleteTask: jest.fn(),
+}));
 jest.mock('../../src/services/weather/openMeteo', () => ({
   geocodeLocation: jest.fn(),
   fetchCurrentWeather: jest.fn(),
@@ -284,13 +288,63 @@ describe('HomeScreen task overview', () => {
       'Watering, Peas, Today',
     ]);
   });
-  it('opens the task from a row and the calendar from See calendar', async () => {
+  it('opens the task in a popup from a row, and the calendar from See calendar', async () => {
     getUpcomingTasks.mockResolvedValue([task({ id: 'abc' })]);
     await render(<HomeScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: /^Water the plants/ }));
-    expect(mockPush).toHaveBeenCalledWith('/calendar/task/abc');
+    expect(screen.getByRole('checkbox', { name: 'Mark completed' })).toBeTruthy();
+    expect(mockPush).not.toHaveBeenCalledWith('/calendar/task/abc');
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('checkbox')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'See calendar' }));
     expect(mockPush).toHaveBeenCalledWith('/calendar');
+  });
+  it('crosses off a task from the popup and refreshes the list, keeping the popup open', async () => {
+    const completeTask = taskRepository.completeTask as jest.Mock;
+    completeTask.mockResolvedValue({ completed_at: '2026-01-01T00:00:00Z' });
+    getUpcomingTasks.mockResolvedValue([task({ id: 'abc' })]);
+    await render(<HomeScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: /^Water the plants/ }));
+    getUpcomingTasks.mockResolvedValue([]);
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Mark completed' }));
+    expect(completeTask).toHaveBeenCalledWith('abc');
+    expect(
+      screen.getByRole('checkbox', { name: 'Mark completed' }).props.accessibilityState.checked,
+    ).toBe(true);
+    // The done task leaves the upcoming list.
+    expect(await screen.findByText('No upcoming tasks')).toBeTruthy();
+  });
+  it('shows three tasks, three more for each See more, and stops at ten', async () => {
+    getUpcomingTasks.mockResolvedValue(
+      Array.from({ length: 12 }, (_, i) =>
+        task({ id: `t${i}`, title: `Task ${i + 1}`, scheduled_date: iso(i) }),
+      ),
+    );
+    await render(<HomeScreen />);
+    const count = () => screen.queryAllByRole('button', { name: /^Task \d+,/ }).length;
+    await screen.findByRole('button', { name: /^Task 1,/ });
+    expect(count()).toBe(3);
+    for (const expected of [6, 9, 10]) {
+      await fireEvent.press(screen.getByRole('button', { name: 'See more' }));
+      expect(count()).toBe(expected);
+    }
+    expect(screen.queryByRole('button', { name: 'See more' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Task 11,/ })).toBeNull();
+  });
+  it('shows See more only while there are more tasks to show', async () => {
+    getUpcomingTasks.mockResolvedValue(
+      Array.from({ length: 4 }, (_, i) => task({ id: `t${i}`, title: `Task ${i + 1}` })),
+    );
+    await render(<HomeScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'See more' }));
+    expect(screen.getAllByRole('button', { name: /^Task \d+,/ })).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: 'See more' })).toBeNull();
+  });
+  it('has no See more for three tasks or fewer', async () => {
+    getUpcomingTasks.mockResolvedValue([task({ id: 'a' }), task({ id: 'b' }), task({ id: 'c' })]);
+    await render(<HomeScreen />);
+    await screen.findAllByRole('button', { name: /^Water the plants/ });
+    expect(screen.queryByRole('button', { name: 'See more' })).toBeNull();
   });
   it('says there are no upcoming tasks', async () => {
     await render(<HomeScreen />);

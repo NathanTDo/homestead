@@ -25,7 +25,8 @@ windows and recurring care tasks such as watering and fertilizing.
 6. **Home tab:** a weather box showing the current temperature, sky and today's high and low for
    your farm's location, and a "Your Plants" section with three of your plants, each with a
    progress bar (not filled yet), plus "View all" and "Show more", and an "Upcoming Tasks" section
-   with your next three tasks and a "See calendar" button. The home features and what is
+   with your next three tasks (tap "See more" for up to ten) and a "See calendar" button. Tapping a task opens a popup with its
+   details and a "Mark completed" button that crosses it off. The home features and what is
    planned next are listed in `.kiro/specs/phase-9-home-feed/features.md`.
 7. **Settings:** opened from the cog at the top right of the Home tab. It shows your name, farm,
    farm location (zip code or city, which you can change), a **Dark mode** switch and sign out.
@@ -260,6 +261,7 @@ homestead/
 │   │   ├── common/               Button, form fields, chips, date field, loading/error/empty states
 │   │   ├── calendar/             Month grid, date cell, header, plant filter, task sheet
 │   │   ├── plants/               Plant card and image, "Your Crops" panel
+│   │   ├── tasks/                The task popup with its Mark completed button
 │   │   ├── home/                 The home tab's plant and task overviews
 │   │   └── weather/              Weather widget for the home tab
 │   ├── features/                 Logic grouped by topic (no direct database calls)
