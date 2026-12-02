@@ -48,6 +48,10 @@ The list shall reload, without a loading state, when the user returns to the hom
 
 Each row shall have an accessibility label with the task name, the plant and the date text, for example "Water the plants, Kale, Today".
 
+### REQ-013: See More
+
+_Added later._ When more upcoming tasks exist than are shown, a "See more" button under the list shall show three more each time it is tapped, up to ten tasks in total. It shall be hidden once all available tasks, or ten, are shown.
+
 ## 2. Feature List
 
 ### REQ-012: Features List Is Kept Up to Date
@@ -57,6 +61,5 @@ The home feed features list shall show this feature as done.
 ## 3. Out of Scope
 
 - Overdue tasks (not completed, before today).
-- A "show more" for the list, or a different number of tasks. The calendar has the full schedule.
 - Marking a task done from the home tab. It is done on the task's detail screen.
 - Grouping or leaving out repeated tasks. Many days will start with watering tasks, because they are the most frequent.

@@ -1,14 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { TASK_TYPE_ICONS, getTaskColor } from '@/constants/taskTypes';
-import { describeTaskDate } from '@/features/tasks';
+import {
+  UPCOMING_TASK_COUNT,
+  UPCOMING_TASK_MAX,
+  UPCOMING_TASK_STEP,
+  describeTaskDate,
+} from '@/features/tasks';
 import { useThemedStyles } from '@/theme';
 import type { CalendarTask } from '@/types';
 import { SectionCard, createSectionBodyStyles } from './SectionCard';
 
 interface TaskOverviewProps {
-  /** The next tasks to do, soonest first. */
+  /** The next tasks to do, soonest first. Three show at first, and "See more" adds more. */
   tasks: readonly CalendarTask[];
   /** "YYYY-MM-DD" of today, for "Today" and "Tomorrow". */
   today: string;
@@ -20,6 +26,10 @@ interface TaskOverviewProps {
 /** The home screen's "Upcoming Tasks" section: the next few tasks and a link to the calendar. */
 export function TaskOverview({ tasks, today, onPressTask, onSeeCalendar }: TaskOverviewProps) {
   const body = useThemedStyles(createSectionBodyStyles);
+  const [shownCount, setShownCount] = useState(UPCOMING_TASK_COUNT);
+  const available = Math.min(tasks.length, UPCOMING_TASK_MAX);
+  const shown = tasks.slice(0, Math.min(shownCount, available));
+  const canSeeMore = shown.length < available;
   return (
     <SectionCard title="Upcoming Tasks" action={{ label: 'See calendar', onPress: onSeeCalendar }}>
       {tasks.length === 0 ? (
@@ -31,7 +41,7 @@ export function TaskOverview({ tasks, today, onPressTask, onSeeCalendar }: TaskO
         </View>
       ) : (
         <View style={body.list}>
-          {tasks.map((task) => (
+          {shown.map((task) => (
             <Pressable
               key={task.id}
               accessibilityRole="button"
@@ -57,6 +67,17 @@ export function TaskOverview({ tasks, today, onPressTask, onSeeCalendar }: TaskO
           ))}
         </View>
       )}
+      {canSeeMore ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            setShownCount((count) => Math.min(count + UPCOMING_TASK_STEP, UPCOMING_TASK_MAX))
+          }
+          style={styles.more}
+        >
+          <Text style={body.link}>See more</Text>
+        </Pressable>
+      ) : null}
     </SectionCard>
   );
 }
@@ -69,4 +90,5 @@ const styles = StyleSheet.create({
   date: { fontSize: 14, fontWeight: '600' },
   emptyText: { fontSize: 16 },
   emptyHint: { fontSize: 14, textAlign: 'center' },
+  more: { alignItems: 'center', paddingBottom: 12 },
 });

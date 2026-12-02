@@ -196,6 +196,20 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
 - Planting comes first on its day: `calendar/logic` (`groupTasksByDate`, `sortTasksForDisplay`) and
   `ui/homeScreen` (planting ahead of three waterings in Upcoming Tasks).
 
+### Phase 15: Task popup (spec: `.kiro/specs/phase-15-task-popup`)
+
+- Component test: `ui/taskPopup` (details, the title shown once, the Mark completed button at the
+  bottom right, completing and undoing with a crossed-out title, a failed save put back with a
+  message, no button for dates to watch for, closing, the modal).
+- Screen test: `ui/homeScreen` opens the popup from Upcoming Tasks instead of a screen, and
+  checking a task saves it and reloads the list. The calendar still opens the task screen.
+- Manual: the popup on a phone, in both looks, from the home screen.
+
+### Upcoming Tasks: See more
+
+- Screen test: `ui/homeScreen` (three tasks, then 6, 9 and 10 with "See more", no button once all
+  are shown, and none for three tasks or fewer).
+
 ## Known gaps
 
 - Only the calendar, plants, home and profile screens have render tests. The other screens are checked by hand.

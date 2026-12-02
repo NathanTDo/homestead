@@ -1,18 +1,19 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/components/navigation';
 import { ErrorState, LoadingState } from '@/components/common';
 import { PlantOverview, TaskOverview } from '@/components/home';
+import { TaskPopupModal } from '@/components/tasks';
 import { Text, View } from '@/components/Themed';
 import { WeatherWidget } from '@/components/weather';
 import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import { useFarm } from '@/features/farm';
 import { usePlants } from '@/features/plants';
 import { useUpcomingTasks } from '@/features/tasks';
-import type { Plant } from '@/types';
+import type { CalendarTask, Plant } from '@/types';
 
 export default function HomeScreen() {
   const palette = usePalette();
@@ -24,6 +25,8 @@ export default function HomeScreen() {
   const { allPlants, loading, error, offline, reload } = usePlants('');
   const upcoming = useUpcomingTasks();
   const { refresh: refreshTasks } = upcoming;
+  // Kept apart from the list, so the popup stays open when a done task leaves the list.
+  const [openTask, setOpenTask] = useState<CalendarTask | null>(null);
 
   // Coming back from the calendar or a task: pick up completed tasks, without a spinner.
   const hasFocusedOnce = useRef(false);
@@ -41,65 +44,76 @@ export default function HomeScreen() {
     .filter((plant): plant is Plant => plant !== undefined);
 
   return (
-    <ScrollView
-      style={{ paddingTop: insets.top }}
-      contentContainerStyle={[styles.container, { paddingBottom: tabBarSpace }]}
-    >
-      <View style={styles.titleRow}>
-        <Text accessibilityRole="header" style={styles.title}>
-          Home
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Settings"
-          hitSlop={12}
-          onPress={() => router.navigate('/settings')}
-          style={styles.cog}
-        >
-          <Ionicons name="settings-outline" size={26} color={palette.text} />
-        </Pressable>
-      </View>
-      <View style={styles.row}>
-        {/* The left half is left free for upcoming home screen content. */}
-        <View style={styles.half} />
-        <View style={styles.half}>
-          <WeatherWidget location={location} />
+    <>
+      <ScrollView
+        style={{ paddingTop: insets.top }}
+        contentContainerStyle={[styles.container, { paddingBottom: tabBarSpace }]}
+      >
+        <View style={styles.titleRow}>
+          <Text accessibilityRole="header" style={styles.title}>
+            Home
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+            hitSlop={12}
+            onPress={() => router.navigate('/settings')}
+            style={styles.cog}
+          >
+            <Ionicons name="settings-outline" size={26} color={palette.text} />
+          </Pressable>
         </View>
-      </View>
-      {loading ? (
-        <LoadingState fullScreen={false} message="Loading your plants" />
-      ) : error ? (
-        <ErrorState
-          fullScreen={false}
-          message="Could not load your plants."
-          offline={offline}
-          onRetry={reload}
-        />
-      ) : (
-        <PlantOverview
-          plants={farmPlants}
-          onPressPlant={(plant) => router.push(`/plants/${plant.slug}`)}
-          onViewAll={() => router.push('/plants')}
-        />
-      )}
-      {upcoming.loading ? (
-        <LoadingState fullScreen={false} message="Loading your tasks" />
-      ) : upcoming.error ? (
-        <ErrorState
-          fullScreen={false}
-          message="Could not load your tasks."
-          offline={upcoming.offline}
-          onRetry={upcoming.reload}
-        />
-      ) : (
-        <TaskOverview
-          tasks={upcoming.tasks}
-          today={upcoming.today}
-          onPressTask={(task) => router.push(`/calendar/task/${task.id}`)}
-          onSeeCalendar={() => router.push('/calendar')}
-        />
-      )}
-    </ScrollView>
+        <View style={styles.row}>
+          {/* The left half is left free for upcoming home screen content. */}
+          <View style={styles.half} />
+          <View style={styles.half}>
+            <WeatherWidget location={location} />
+          </View>
+        </View>
+        {loading ? (
+          <LoadingState fullScreen={false} message="Loading your plants" />
+        ) : error ? (
+          <ErrorState
+            fullScreen={false}
+            message="Could not load your plants."
+            offline={offline}
+            onRetry={reload}
+          />
+        ) : (
+          <PlantOverview
+            plants={farmPlants}
+            onPressPlant={(plant) => router.push(`/plants/${plant.slug}`)}
+            onViewAll={() => router.push('/plants')}
+          />
+        )}
+        {upcoming.loading ? (
+          <LoadingState fullScreen={false} message="Loading your tasks" />
+        ) : upcoming.error ? (
+          <ErrorState
+            fullScreen={false}
+            message="Could not load your tasks."
+            offline={upcoming.offline}
+            onRetry={upcoming.reload}
+          />
+        ) : (
+          <TaskOverview
+            tasks={upcoming.tasks}
+            today={upcoming.today}
+            onPressTask={setOpenTask}
+            onSeeCalendar={() => router.push('/calendar')}
+          />
+        )}
+      </ScrollView>
+      {/* Outside the scroll view, so the popup is not tied to the scrolling content. */}
+      <TaskPopupModal
+        task={openTask}
+        onClose={() => setOpenTask(null)}
+        onChanged={(saved) => {
+          setOpenTask(saved);
+          refreshTasks();
+        }}
+      />
+    </>
   );
 }
 

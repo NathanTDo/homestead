@@ -1,4 +1,9 @@
-import { UPCOMING_TASK_COUNT, describeTaskDate } from '../../src/features/tasks/logic';
+import {
+  UPCOMING_TASK_COUNT,
+  UPCOMING_TASK_MAX,
+  UPCOMING_TASK_STEP,
+  describeTaskDate,
+} from '../../src/features/tasks/logic';
 import { formatShortDate } from '../../src/utils/dates';
 import { TASK_CATEGORY, TASK_TYPE_ICONS } from '../../src/constants/taskTypes';
 import type { TaskType } from '../../src/types';
@@ -28,8 +33,10 @@ describe('formatShortDate', () => {
 });
 
 describe('task list settings', () => {
-  it('lists three upcoming tasks', () => {
+  it('lists three upcoming tasks at first, three more at a time, and ten at most', () => {
     expect(UPCOMING_TASK_COUNT).toBe(3);
+    expect(UPCOMING_TASK_STEP).toBe(3);
+    expect(UPCOMING_TASK_MAX).toBe(10);
   });
   it('has an icon for every task type', () => {
     for (const type of Object.keys(TASK_CATEGORY) as TaskType[]) {

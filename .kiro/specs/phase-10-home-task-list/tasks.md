@@ -14,6 +14,8 @@
 - [x] 2.4 Place the card under the plants section on the home tab
 - [x] 2.5 Share the light card divider and track colors in the palette
 
+- [x] 2.6 Add "See more": three more tasks each time, up to ten
+
 ## 3. Tests
 
 - [x] 3.1 Unit tests for the date text, icons and task count
