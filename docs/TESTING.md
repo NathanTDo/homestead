@@ -186,6 +186,16 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
   and the Dark mode switch).
 - Manual: every screen in both looks, the date picker, and a restart with dark mode on.
 
+### Planting as a task, and first on its day
+
+- Unit: `calendar/logic` checks that planting and the care tasks can be completed, and the other
+  milestones cannot.
+- Screen test: `ui/taskDetailScreen` (mark planting done and undo it, and other milestones still
+  have no button).
+- Integration: `task-completion` completes and un-completes a planting task as a signed-in user.
+- Planting comes first on its day: `calendar/logic` (`groupTasksByDate`, `sortTasksForDisplay`) and
+  `ui/homeScreen` (planting ahead of three waterings in Upcoming Tasks).
+
 ## Known gaps
 
 - Only the calendar, plants, home and profile screens have render tests. The other screens are checked by hand.

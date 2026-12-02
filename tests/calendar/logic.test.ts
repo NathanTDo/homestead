@@ -17,6 +17,8 @@ import {
   TASK_CATEGORY,
   TASK_TYPE_LABELS,
   canCompleteTask,
+  compareTaskPriority,
+  sortTasksForDisplay,
   getTaskColor,
 } from '../../src/constants/taskTypes';
 import type { CalendarTask, TaskType } from '../../src/types';
@@ -132,6 +134,16 @@ describe('groupTasksByDate', () => {
     expect([...grouped.keys()]).toEqual(['2025-03-01', '2025-03-02']);
     expect(grouped.get('2025-03-01')?.map((t) => t.id)).toEqual(['a', 'c']);
   });
+  it('puts planting first on its day and keeps the other tasks in order', () => {
+    const grouped = groupTasksByDate([
+      task({ id: 'w', task_type: 'watering', scheduled_date: '2025-03-01' }),
+      task({ id: 'f', task_type: 'fertilizing', scheduled_date: '2025-03-01' }),
+      task({ id: 'p', task_type: 'planting', scheduled_date: '2025-03-01' }),
+      task({ id: 'w2', task_type: 'watering', scheduled_date: '2025-03-02' }),
+    ]);
+    expect(grouped.get('2025-03-01')?.map((t) => t.id)).toEqual(['p', 'w', 'f']);
+    expect(grouped.get('2025-03-02')?.map((t) => t.id)).toEqual(['w2']);
+  });
   it('returns an empty map for no tasks', () => {
     expect(groupTasksByDate([]).size).toBe(0);
   });
@@ -208,8 +220,9 @@ describe('task types', () => {
     expect(getTaskColor('fertilizing')).not.toBe(getTaskColor('watering'));
     expect(getTaskColor('fertilizing')).not.toBe(getTaskColor('planting'));
   });
-  it('lets users complete maintenance tasks but not milestones', () => {
+  it('lets users complete care tasks and planting, but not the other milestones', () => {
     for (const type of [
+      'planting',
       'watering',
       'fertilizing',
       'pruning',
@@ -219,7 +232,6 @@ describe('task types', () => {
       expect(canCompleteTask(type)).toBe(true);
     }
     for (const type of [
-      'planting',
       'germination',
       'transplanting',
       'maturity',
@@ -438,5 +450,24 @@ describe('cellIndicator with hideHarvestMarkers', () => {
   });
   it('keeps them when the bar is not drawn', () => {
     expect(cellIndicator([start]).kind).toBe('dots');
+  });
+});
+
+describe('sortTasksForDisplay', () => {
+  it('sorts by date, then puts planting first on its day, without changing the input', () => {
+    const input = [
+      task({ id: 'w', task_type: 'watering', scheduled_date: '2025-03-01' }),
+      task({ id: 'later', task_type: 'planting', scheduled_date: '2025-03-05' }),
+      task({ id: 'p', task_type: 'planting', scheduled_date: '2025-03-01' }),
+      task({ id: 'f', task_type: 'fertilizing', scheduled_date: '2025-03-01' }),
+    ];
+    expect(sortTasksForDisplay(input).map((t) => t.id)).toEqual(['p', 'w', 'f', 'later']);
+    expect(input.map((t) => t.id)).toEqual(['w', 'later', 'p', 'f']);
+  });
+  it('ranks only planting ahead of the rest', () => {
+    expect(compareTaskPriority('planting', 'watering')).toBeLessThan(0);
+    expect(compareTaskPriority('watering', 'planting')).toBeGreaterThan(0);
+    expect(compareTaskPriority('watering', 'fertilizing')).toBe(0);
+    expect(compareTaskPriority('germination', 'watering')).toBe(0);
   });
 });

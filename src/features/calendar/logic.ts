@@ -1,4 +1,4 @@
-import { getTaskColor } from '@/constants/taskTypes';
+import { compareTaskPriority, getTaskColor } from '@/constants/taskTypes';
 import type { CalendarTask, TaskType } from '@/types';
 import { formatIsoDate, parseIsoDate, todayIso, type IsoDate } from '@/utils/dates';
 
@@ -79,7 +79,7 @@ export function buildMonthGrid(ref: MonthRef): GridWeek[] {
   return weeks;
 }
 
-/** Groups tasks by their scheduled date. Tasks keep their original order within a day. */
+/** Groups tasks by their scheduled date. Planting comes first on its day; other tasks keep their order. */
 export function groupTasksByDate(tasks: readonly CalendarTask[]): Map<IsoDate, CalendarTask[]> {
   const grouped = new Map<IsoDate, CalendarTask[]>();
   for (const task of tasks) {
@@ -87,6 +87,9 @@ export function groupTasksByDate(tasks: readonly CalendarTask[]): Map<IsoDate, C
     if (day) day.push(task);
     else grouped.set(task.scheduled_date, [task]);
   }
+  // Planting leads its day. The sort is stable, so the other tasks keep their order.
+  for (const day of grouped.values())
+    day.sort((a, b) => compareTaskPriority(a.task_type, b.task_type));
   return grouped;
 }
 
