@@ -8,4 +8,5 @@ export { DateField } from './DateField';
 export { EmptyState } from './EmptyState';
 export { ErrorState, GENERIC_ERROR_MESSAGE, OFFLINE_MESSAGE } from './ErrorState';
 export { LoadingState } from './LoadingState';
+export { SNACKBAR_DURATION_MS, Snackbar } from './Snackbar';
 export { StateLayout } from './StateLayout';

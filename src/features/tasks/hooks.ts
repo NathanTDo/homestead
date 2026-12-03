@@ -1,13 +1,17 @@
+import { sortTasksForDisplay } from '@/constants/taskTypes';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import * as taskRepository from '@/repositories/taskRepository';
-import { useMemo } from 'react';
-import { sortTasksForDisplay } from '@/constants/taskTypes';
 import { todayIso } from '@/utils/dates';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { UPCOMING_TASK_FETCH, UPCOMING_TASK_MAX } from './logic';
 
 /**
  * The next tasks to do, soonest first, up to `limit` (the most the home tab can show). Call
  * `refresh` to pick up changes without a spinner.
+ *
+ * `completeTask` and `undoCompleteTask` update the list at once and save in the background. If
+ * saving fails the list goes back and the call resolves to `false`, so the screen can tell the
+ * user. Only that one task is saved. Its crop's schedule and the other tasks are not touched.
  */
 export function useUpcomingTasks(limit = UPCOMING_TASK_MAX) {
   const today = todayIso();
@@ -17,6 +21,82 @@ export function useUpcomingTasks(limit = UPCOMING_TASK_MAX) {
     () => taskRepository.getUpcomingTasks(today, Math.max(limit, UPCOMING_TASK_FETCH)),
     `upcoming:${today}:${limit}`,
   );
-  const tasks = useMemo(() => sortTasksForDisplay(data ?? []).slice(0, limit), [data, limit]);
-  return { tasks, today, loading, error, offline, reload, refresh };
+  // Tasks completed on this screen, hidden right away, before a fetch drops them from the list.
+  const [completedIds, setCompletedIds] = useState<ReadonlySet<string>>(() => new Set());
+
+  // Saves of completions still in flight, so an undo is sent only after the completion it undoes.
+  const pendingCompletions = useRef(new Map<string, Promise<boolean>>());
+
+  const setCompleted = useCallback((taskId: string, completed: boolean) => {
+    setCompletedIds((previous) => {
+      if (previous.has(taskId) === completed) return previous;
+      const next = new Set(previous);
+      if (completed) next.add(taskId);
+      else next.delete(taskId);
+      return next;
+    });
+  }, []);
+
+  const tasks = useMemo(
+    () =>
+      sortTasksForDisplay((data ?? []).filter((task) => !completedIds.has(task.id))).slice(
+        0,
+        limit,
+      ),
+    [data, completedIds, limit],
+  );
+
+  /** Marks a task done. Resolves to false, with the task back in the list, if saving fails. */
+  const completeTask = useCallback(
+    (taskId: string): Promise<boolean> => {
+      setCompleted(taskId, true);
+      const saving = taskRepository.completeTask(taskId).then(
+        // No fetch here: the list still holds the task, so "Undo" can bring it back at once.
+        () => true,
+        () => {
+          setCompleted(taskId, false);
+          return false;
+        },
+      );
+      pendingCompletions.current.set(taskId, saving);
+      void saving.then(() => {
+        if (pendingCompletions.current.get(taskId) === saving) {
+          pendingCompletions.current.delete(taskId);
+        }
+      });
+      return saving;
+    },
+    [setCompleted],
+  );
+
+  /** Puts a completed task back to pending. Resolves to false, with it done again, on failure. */
+  const undoCompleteTask = useCallback(
+    async (taskId: string): Promise<boolean> => {
+      setCompleted(taskId, false);
+      // If the completion failed, the task is already pending and there is nothing to undo.
+      if ((await pendingCompletions.current.get(taskId)) === false) return true;
+      try {
+        await taskRepository.uncompleteTask(taskId);
+        // The list may have been fetched while the task was done, so fetch it back.
+        refresh();
+        return true;
+      } catch {
+        setCompleted(taskId, true);
+        return false;
+      }
+    },
+    [refresh, setCompleted],
+  );
+
+  return {
+    tasks,
+    today,
+    loading,
+    error,
+    offline,
+    reload,
+    refresh,
+    completeTask,
+    undoCompleteTask,
+  };
 }

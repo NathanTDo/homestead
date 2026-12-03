@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/components/navigation';
-import { ErrorState, LoadingState } from '@/components/common';
+import { ErrorState, LoadingState, Snackbar } from '@/components/common';
 import { PlantOverview, TaskOverview } from '@/components/home';
 import { TaskPopupModal } from '@/components/tasks';
 import { Text, View } from '@/components/Themed';
@@ -15,6 +15,14 @@ import { usePlants } from '@/features/plants';
 import { useUpcomingTasks } from '@/features/tasks';
 import type { CalendarTask, Plant } from '@/types';
 
+interface TaskNotice {
+  /** Changes with each notice, so the timer of a new notice starts over. */
+  id: string;
+  message: string;
+  /** The task the "Undo" button puts back. No button without it. */
+  undoTaskId?: string;
+}
+
 export default function HomeScreen() {
   const palette = usePalette();
   const styles = useThemedStyles(createStyles);
@@ -24,7 +32,25 @@ export default function HomeScreen() {
   const { farm, crops } = useFarm();
   const { allPlants, loading, error, offline, reload } = usePlants('');
   const upcoming = useUpcomingTasks();
-  const { refresh: refreshTasks } = upcoming;
+  const { refresh: refreshTasks, completeTask, undoCompleteTask } = upcoming;
+  // The notice at the bottom: "Task completed" with Undo, or a message when saving failed.
+  const [notice, setNotice] = useState<TaskNotice | null>(null);
+  const clearNotice = useCallback(() => setNotice(null), []);
+
+  async function handleComplete(task: CalendarTask) {
+    const id = task.id;
+    setNotice({ id: `done:${id}`, message: 'Task completed', undoTaskId: id });
+    if (!(await completeTask(id))) {
+      setNotice({ id: `fail:${id}`, message: 'Could not complete the task. Try again.' });
+    }
+  }
+
+  async function handleUndo(taskId: string) {
+    setNotice(null);
+    if (!(await undoCompleteTask(taskId))) {
+      setNotice({ id: `undo-fail:${taskId}`, message: 'Could not undo. The task is still done.' });
+    }
+  }
   // Kept apart from the list, so the popup stays open when a done task leaves the list.
   const [openTask, setOpenTask] = useState<CalendarTask | null>(null);
 
@@ -100,10 +126,24 @@ export default function HomeScreen() {
             tasks={upcoming.tasks}
             today={upcoming.today}
             onPressTask={setOpenTask}
+            onCompleteTask={handleComplete}
             onSeeCalendar={() => router.push('/calendar')}
           />
         )}
       </ScrollView>
+      {notice ? (
+        <Snackbar
+          key={notice.id}
+          message={notice.message}
+          action={
+            notice.undoTaskId
+              ? { label: 'Undo', onPress: () => handleUndo(notice.undoTaskId!) }
+              : undefined
+          }
+          onDismiss={clearNotice}
+          bottomOffset={tabBarSpace}
+        />
+      ) : null}
       {/* Outside the scroll view, so the popup is not tied to the scrolling content. */}
       <TaskPopupModal
         task={openTask}

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
-import { OFFLINE_MESSAGE } from '../../src/components/common';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { OFFLINE_MESSAGE, SNACKBAR_DURATION_MS } from '../../src/components/common';
 import HomeScreen from '../../app/(tabs)/index';
 import * as plantRepository from '../../src/repositories/plantRepository';
 import * as taskRepository from '../../src/repositories/taskRepository';
@@ -44,6 +45,8 @@ const plant = (name: string): Plant => ({
   created_at: '',
 });
 const getUpcomingTasks = taskRepository.getUpcomingTasks as jest.Mock;
+// The app root provides the gesture root view that the swipeable task rows need.
+const renderHome = () => render(<HomeScreen />, { wrapper: GestureHandlerRootView });
 const CATALOG = ['Garlic', 'Kale', 'Kohlrabi', 'Bok Choy', 'Peas'].map(plant);
 const crop = (p: Plant) => ({ id: `crop-${p.id}`, plant_id: p.id, status: 'planned' }) as FarmCrop;
 
@@ -68,7 +71,7 @@ beforeEach(() => {
 
 describe('HomeScreen weather widget', () => {
   it('shows the place, current temperature, condition, high and low', async () => {
-    await render(<HomeScreen />);
+    await renderHome();
     expect(screen.getByRole('header', { name: 'Home' })).toBeTruthy();
     expect(screen.queryByText('Test Farm')).toBeNull();
     expect(await screen.findByText('San Francisco')).toBeTruthy();
@@ -79,25 +82,25 @@ describe('HomeScreen weather widget', () => {
   });
   it('shows a loading indicator first', async () => {
     (openMeteo.geocodeLocation as jest.Mock).mockReturnValue(new Promise(() => {}));
-    await render(<HomeScreen />);
+    await renderHome();
     expect(screen.getByLabelText('Loading weather')).toBeTruthy();
   });
   it('says so when the farm has no location, without calling the weather service', async () => {
     mockLocation = null;
-    await render(<HomeScreen />);
+    await renderHome();
     expect(screen.getByText('No farm location set')).toBeTruthy();
     expect(openMeteo.geocodeLocation).not.toHaveBeenCalled();
   });
   it('says so when the location cannot be found', async () => {
     (openMeteo.geocodeLocation as jest.Mock).mockResolvedValue(null);
-    await render(<HomeScreen />);
+    await renderHome();
     expect(await screen.findByText('Could not find "94103"')).toBeTruthy();
   });
   it('shows an offline message with a retry when the request fails', async () => {
     (openMeteo.fetchCurrentWeather as jest.Mock).mockRejectedValue(
       new Error('Network request failed'),
     );
-    await render(<HomeScreen />);
+    await renderHome();
     expect(await screen.findByText(OFFLINE_MESSAGE)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
@@ -105,12 +108,12 @@ describe('HomeScreen weather widget', () => {
 
 describe('HomeScreen settings cog', () => {
   it('has a settings cog that opens the settings screen', async () => {
-    await render(<HomeScreen />);
+    await renderHome();
     await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
     expect(mockNavigate).toHaveBeenCalledWith('/settings');
   });
   it('shows the cog on the same row as the Home title, to the right', async () => {
-    await render(<HomeScreen />);
+    await renderHome();
     const cog = StyleSheet.flatten(screen.getByRole('button', { name: 'Settings' }).props.style);
     expect(cog).toMatchObject({ position: 'absolute', right: 0 });
     expect(screen.getByRole('header', { name: 'Home' })).toBeTruthy();
@@ -120,7 +123,7 @@ describe('HomeScreen settings cog', () => {
 describe('HomeScreen plant overview', () => {
   it('shows the weather widget above the plants section', async () => {
     mockCrops = [crop(CATALOG[0])];
-    await render(<HomeScreen />);
+    await renderHome();
     await screen.findByRole('button', { name: 'Garlic' });
     const weather = screen.getByLabelText('Weather');
     const heading = screen.getByRole('header', { name: 'Your Plants' });
@@ -132,7 +135,7 @@ describe('HomeScreen plant overview', () => {
   });
   it('shows the first three plants with a progress bar each, and Show more for the rest', async () => {
     mockCrops = CATALOG.slice(0, 5).map(crop);
-    await render(<HomeScreen />);
+    await renderHome();
     for (const name of ['Garlic', 'Kale', 'Kohlrabi']) {
       expect(await screen.findByRole('button', { name: name })).toBeTruthy();
       expect(screen.getByRole('progressbar', { name: `${name} milestone progress` })).toBeTruthy();
@@ -143,7 +146,7 @@ describe('HomeScreen plant overview', () => {
   });
   it('shows every plant after Show more, and goes back with Show less', async () => {
     mockCrops = CATALOG.map(crop);
-    await render(<HomeScreen />);
+    await renderHome();
     await fireEvent.press(await screen.findByRole('button', { name: 'Show more (2)' }));
     expect(screen.getByRole('button', { name: 'Bok Choy' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Peas' })).toBeTruthy();
@@ -152,7 +155,7 @@ describe('HomeScreen plant overview', () => {
   });
   it('puts each plant on its own tile, with a gap between the tiles', async () => {
     mockCrops = CATALOG.slice(0, 3).map(crop);
-    await render(<HomeScreen />);
+    await renderHome();
     const garlic = await screen.findByRole('button', { name: 'Garlic' });
     const kale = screen.getByRole('button', { name: 'Kale' });
     for (const row of [garlic, kale]) {
@@ -165,20 +168,20 @@ describe('HomeScreen plant overview', () => {
   });
   it('has no Show more button for three plants or fewer', async () => {
     mockCrops = CATALOG.slice(0, 3).map(crop);
-    await render(<HomeScreen />);
+    await renderHome();
     await screen.findByRole('button', { name: 'Kohlrabi' });
     expect(screen.queryByText(/Show more/)).toBeNull();
   });
   it('opens the Plants tab from View all and a plant from its row', async () => {
     mockCrops = [crop(CATALOG[1])];
-    await render(<HomeScreen />);
+    await renderHome();
     await fireEvent.press(await screen.findByRole('button', { name: 'Kale' }));
     expect(mockPush).toHaveBeenCalledWith('/plants/kale');
     await fireEvent.press(screen.getByRole('button', { name: 'View all' }));
     expect(mockPush).toHaveBeenCalledWith('/plants');
   });
   it('invites the user to add plants when the farm has none', async () => {
-    await render(<HomeScreen />);
+    await renderHome();
     expect(await screen.findByText('No plants on your farm yet')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Browse plants' }));
     expect(mockPush).toHaveBeenCalledWith('/plants');
@@ -189,7 +192,7 @@ describe('HomeScreen plant overview', () => {
       new Promise<Plant[]>((_, reject) => (fail = reject)),
     );
     mockCrops = [crop(CATALOG[0])];
-    await render(<HomeScreen />);
+    await renderHome();
     expect(screen.getByText('Loading your plants')).toBeTruthy();
     await act(async () => fail(new Error('Network request failed')));
     await fireEvent.press(await screen.findByRole('button', { name: 'Try again' }));
@@ -234,7 +237,7 @@ describe('HomeScreen task overview', () => {
         scheduled_date: '2099-03-05',
       }),
     ]);
-    await render(<HomeScreen />);
+    await renderHome();
     expect(await screen.findByRole('header', { name: 'Upcoming Tasks' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Water the plants, Kale, Today' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Apply fertilizer, Garlic, Tomorrow' })).toBeTruthy();
@@ -244,20 +247,23 @@ describe('HomeScreen task overview', () => {
     expect(screen.getByText('Mar 5')).toBeTruthy();
   });
   it('asks only for tasks from today onward', async () => {
-    await render(<HomeScreen />);
+    await renderHome();
     await screen.findByText('No upcoming tasks');
     expect(getUpcomingTasks).toHaveBeenCalledWith(iso(0), 50);
   });
   it('sits below the plants section and puts each task on its own tile', async () => {
     mockCrops = [crop(CATALOG[0])];
     getUpcomingTasks.mockResolvedValue([task({ id: 'a' }), task({ id: 'b', title: 'Other' })]);
-    await render(<HomeScreen />);
+    await renderHome();
     const first = await screen.findByRole('button', { name: /^Water the plants/ });
     const second = screen.getByRole('button', { name: /^Other/ });
     for (const row of [first, second]) {
       expect(StyleSheet.flatten(row.props.style).borderRadius).toBeGreaterThan(0);
     }
-    expect(StyleSheet.flatten(first.parent!.props.style).gap).toBe(8);
+    // The rows sit in a list with a gap between them, a few wrappers up for the swipe.
+    let list = first.parent;
+    while (list && StyleSheet.flatten(list.props.style)?.gap === undefined) list = list.parent;
+    expect(StyleSheet.flatten(list!.props.style).gap).toBe(8);
     const text = JSON.stringify(screen.toJSON());
     expect(text.indexOf('Your Plants')).toBeLessThan(text.indexOf('Upcoming Tasks'));
   });
@@ -280,7 +286,7 @@ describe('HomeScreen task overview', () => {
       }),
       task({ id: 'p1', title: 'Planting', task_type: 'planting', scheduled_date: iso(0) }),
     ]);
-    await render(<HomeScreen />);
+    await renderHome();
     const rows = await screen.findAllByRole('button', { name: /, Today$/ });
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
       'Planting, Kale, Today',
@@ -290,12 +296,12 @@ describe('HomeScreen task overview', () => {
   });
   it('opens the task in a popup from a row, and the calendar from See calendar', async () => {
     getUpcomingTasks.mockResolvedValue([task({ id: 'abc' })]);
-    await render(<HomeScreen />);
+    await renderHome();
     await fireEvent.press(await screen.findByRole('button', { name: /^Water the plants/ }));
     expect(screen.getByRole('checkbox', { name: 'Mark completed' })).toBeTruthy();
     expect(mockPush).not.toHaveBeenCalledWith('/calendar/task/abc');
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Mark completed' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'See calendar' }));
     expect(mockPush).toHaveBeenCalledWith('/calendar');
   });
@@ -303,7 +309,7 @@ describe('HomeScreen task overview', () => {
     const completeTask = taskRepository.completeTask as jest.Mock;
     completeTask.mockResolvedValue({ completed_at: '2026-01-01T00:00:00Z' });
     getUpcomingTasks.mockResolvedValue([task({ id: 'abc' })]);
-    await render(<HomeScreen />);
+    await renderHome();
     await fireEvent.press(await screen.findByRole('button', { name: /^Water the plants/ }));
     getUpcomingTasks.mockResolvedValue([]);
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Mark completed' }));
@@ -320,7 +326,7 @@ describe('HomeScreen task overview', () => {
         task({ id: `t${i}`, title: `Task ${i + 1}`, scheduled_date: iso(i) }),
       ),
     );
-    await render(<HomeScreen />);
+    await renderHome();
     const count = () => screen.queryAllByRole('button', { name: /^Task \d+,/ }).length;
     await screen.findByRole('button', { name: /^Task 1,/ });
     expect(count()).toBe(3);
@@ -335,19 +341,19 @@ describe('HomeScreen task overview', () => {
     getUpcomingTasks.mockResolvedValue(
       Array.from({ length: 4 }, (_, i) => task({ id: `t${i}`, title: `Task ${i + 1}` })),
     );
-    await render(<HomeScreen />);
+    await renderHome();
     await fireEvent.press(await screen.findByRole('button', { name: 'See more' }));
     expect(screen.getAllByRole('button', { name: /^Task \d+,/ })).toHaveLength(4);
     expect(screen.queryByRole('button', { name: 'See more' })).toBeNull();
   });
   it('has no See more for three tasks or fewer', async () => {
     getUpcomingTasks.mockResolvedValue([task({ id: 'a' }), task({ id: 'b' }), task({ id: 'c' })]);
-    await render(<HomeScreen />);
+    await renderHome();
     await screen.findAllByRole('button', { name: /^Water the plants/ });
     expect(screen.queryByRole('button', { name: 'See more' })).toBeNull();
   });
   it('says there are no upcoming tasks', async () => {
-    await render(<HomeScreen />);
+    await renderHome();
     expect(await screen.findByText('No upcoming tasks')).toBeTruthy();
     // The See calendar link stays available.
     expect(screen.getByRole('button', { name: 'See calendar' })).toBeTruthy();
@@ -356,12 +362,130 @@ describe('HomeScreen task overview', () => {
     let fail!: (error: Error) => void;
     getUpcomingTasks.mockReturnValueOnce(new Promise<CalendarTask[]>((_, r) => (fail = r)));
     mockCrops = [crop(CATALOG[0])];
-    await render(<HomeScreen />);
+    await renderHome();
     expect(screen.getByText('Loading your tasks')).toBeTruthy();
     await act(async () => fail(new Error('Network request failed')));
     expect(await screen.findByRole('button', { name: 'Garlic' })).toBeTruthy();
     getUpcomingTasks.mockResolvedValue([task()]);
     await fireEvent.press(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: /^Water the plants/ })).toBeTruthy();
+  });
+});
+
+describe('HomeScreen swipe to complete', () => {
+  const completeTask = taskRepository.completeTask as jest.Mock;
+  const uncompleteTask = taskRepository.uncompleteTask as jest.Mock;
+  const task = (overrides: Partial<CalendarTask> = {}): CalendarTask => ({
+    id: 'a',
+    farm_crop_id: 'c1',
+    plant_id: 'kale',
+    plant_name: 'Kale',
+    task_type: 'watering',
+    title: 'Water the plants',
+    description: null,
+    scheduled_date: '2099-01-01',
+    completed_at: null,
+    ...overrides,
+  });
+  const row = (name: RegExp) => screen.queryByRole('button', { name });
+  // What the swipeable row reports once it is dragged past its threshold to the left.
+  const swipeOpen = (id: string) =>
+    fireEvent(screen.getByTestId(`swipe-${id}`), 'swipeableOpen', 'left');
+
+  beforeEach(() => {
+    getUpcomingTasks.mockResolvedValue([task(), task({ id: 'b', title: 'Prune' })]);
+    completeTask.mockResolvedValue({ completed_at: '2099-01-01T00:00:00Z' });
+    uncompleteTask.mockResolvedValue({ completed_at: null });
+  });
+
+  it('completes the swiped task only, removes it at once and offers Undo', async () => {
+    await renderHome();
+    await screen.findByRole('button', { name: /^Water the plants/ });
+    await swipeOpen('a');
+    expect(completeTask).toHaveBeenCalledTimes(1);
+    expect(completeTask).toHaveBeenCalledWith('a');
+    expect(row(/^Water the plants/)).toBeNull();
+    expect(row(/^Prune/)).toBeTruthy();
+    expect(screen.getByText('Task completed')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+  });
+
+  it('completes a task once, even if the swipe reports opening twice', async () => {
+    await renderHome();
+    await screen.findByRole('button', { name: /^Water the plants/ });
+    const swipeable = screen.getByTestId('swipe-a');
+    await fireEvent(swipeable, 'swipeableOpen', 'left');
+    await fireEvent(swipeable, 'swipeableOpen', 'left');
+    expect(completeTask).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a swipe in the other direction', async () => {
+    await renderHome();
+    await screen.findByRole('button', { name: /^Water the plants/ });
+    await fireEvent(screen.getByTestId('swipe-a'), 'swipeableOpen', 'right');
+    expect(completeTask).not.toHaveBeenCalled();
+  });
+
+  it('has no checkbox on the row, and completes from the screen reader action', async () => {
+    await renderHome();
+    const task = await screen.findByRole('button', { name: /^Water the plants/ });
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    await fireEvent(task, 'accessibilityAction', { nativeEvent: { actionName: 'complete' } });
+    expect(completeTask).toHaveBeenCalledWith('a');
+    expect(row(/^Water the plants/)).toBeNull();
+  });
+
+  it('puts the task back and says so when saving fails', async () => {
+    completeTask.mockRejectedValue(new Error('Network request failed'));
+    await renderHome();
+    await screen.findByRole('button', { name: /^Water the plants/ });
+    await swipeOpen('a');
+    expect(await screen.findByText('Could not complete the task. Try again.')).toBeTruthy();
+    expect(row(/^Water the plants/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+
+  it('Undo sets the task back to pending and shows it again', async () => {
+    await renderHome();
+    await screen.findByRole('button', { name: /^Water the plants/ });
+    await swipeOpen('a');
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(uncompleteTask).toHaveBeenCalledWith('a');
+    expect(await screen.findByRole('button', { name: /^Water the plants/ })).toBeTruthy();
+    expect(screen.queryByText('Task completed')).toBeNull();
+  });
+
+  it('keeps the task done and says so when Undo fails', async () => {
+    uncompleteTask.mockRejectedValue(new Error('boom'));
+    await renderHome();
+    await screen.findByRole('button', { name: /^Water the plants/ });
+    await swipeOpen('a');
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Could not undo. The task is still done.')).toBeTruthy();
+    expect(row(/^Water the plants/)).toBeNull();
+  });
+
+  it('hides the notice after a few seconds', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderHome();
+      await screen.findByRole('button', { name: /^Water the plants/ });
+      await swipeOpen('a');
+      expect(screen.getByText('Task completed')).toBeTruthy();
+      await act(async () => jest.advanceTimersByTime(SNACKBAR_DURATION_MS));
+      expect(screen.queryByText('Task completed')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('cannot complete dates to watch for, such as maturity', async () => {
+    getUpcomingTasks.mockResolvedValue([task({ task_type: 'maturity', title: 'Maturity' })]);
+    await renderHome();
+    await screen.findByRole('button', { name: /^Maturity/ });
+    expect(screen.queryByTestId('swipe-a')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /^Maturity/ }).props.accessibilityActions,
+    ).toBeUndefined();
   });
 });
