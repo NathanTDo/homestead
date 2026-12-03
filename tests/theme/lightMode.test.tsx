@@ -68,7 +68,13 @@ describe('light mode', () => {
 
   it('gives the Upcoming Tasks section the same green background, with light text when empty', async () => {
     const ui = (
-      <TaskOverview tasks={[]} today="2026-03-10" onPressTask={() => {}} onSeeCalendar={() => {}} />
+      <TaskOverview
+        tasks={[]}
+        today="2026-03-10"
+        onPressTask={() => {}}
+        onCompleteTask={() => {}}
+        onSeeCalendar={() => {}}
+      />
     );
     await renderIn('light', ui);
     await screen.findByRole('header', { name: 'Upcoming Tasks' });

@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
 import { Button, ErrorState, LoadingState } from '@/components/common';
@@ -41,11 +42,14 @@ export default function RootLayout() {
   }
 
   return (
-    <AppThemeProvider>
-      <AuthProvider>
-        <RootLayoutNav />
-      </AuthProvider>
-    </AppThemeProvider>
+    // Swipe gestures (task rows) only work inside this root view.
+    <GestureHandlerRootView style={rootStyles.root}>
+      <AppThemeProvider>
+        <AuthProvider>
+          <RootLayoutNav />
+        </AuthProvider>
+      </AppThemeProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -115,6 +119,9 @@ function RootLayoutNav() {
   );
 }
 
+const rootStyles = StyleSheet.create({
+  root: { flex: 1 },
+});
 const createStyles = (palette: Palette) =>
   StyleSheet.create({
     fullScreen: { flex: 1 },
