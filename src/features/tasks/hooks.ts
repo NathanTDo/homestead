@@ -3,7 +3,7 @@ import { useAsyncData } from '@/hooks/useAsyncData';
 import * as taskRepository from '@/repositories/taskRepository';
 import { todayIso } from '@/utils/dates';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { UPCOMING_TASK_FETCH, UPCOMING_TASK_MAX } from './logic';
+import { groupProgressByPlant, UPCOMING_TASK_FETCH, UPCOMING_TASK_MAX } from './logic';
 
 /**
  * The next tasks to do, soonest first, up to `limit` (the most the home tab can show). Call
@@ -99,4 +99,24 @@ export function useUpcomingTasks(limit = UPCOMING_TASK_MAX) {
     completeTask,
     undoCompleteTask,
   };
+}
+
+/**
+ * Task progress for each plant, worked out from the tasks themselves. `progressByPlant` is null
+ * while loading and after a failed load, so a wrong figure is never shown. Call `refresh` after
+ * a task is completed, undone, added, deleted or moved. It keeps the current figures until the
+ * new ones arrive.
+ */
+export function usePlantProgress() {
+  const { data, loading, error, offline, reload, refresh } = useAsyncData(
+    () => taskRepository.getProgressRows(),
+    'progress',
+  );
+  // `today` is read on every render, so the bar resets the day after a milestone.
+  const today = todayIso();
+  const progressByPlant = useMemo(
+    () => (data ? groupProgressByPlant(data, today) : null),
+    [data, today],
+  );
+  return { progressByPlant, loading, error, offline, reload, refresh };
 }

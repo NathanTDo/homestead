@@ -111,6 +111,40 @@ export async function getUpcomingTasks(from: string, limit: number): Promise<Cal
   if (error) throw error;
   return (data as unknown as CalendarRow[]).map(toCalendarTask);
 }
+/** What progress is worked out from: one task, with the plant it belongs to. */
+export interface ProgressRow {
+  task_type: CalendarTask['task_type'];
+  completed_at: string | null;
+  scheduled_date: string;
+  plant_id: string;
+}
+
+/**
+ * The type, date, completion and plant of every task of crops that are not archived. Progress is
+ * derived from these rows, so it is never stored. A task moved to another crop shows up under
+ * that crop's plant on the next fetch.
+ */
+export async function getProgressRows(): Promise<ProgressRow[]> {
+  const { data, error } = await supabase
+    .from('growing_tasks')
+    .select('task_type, completed_at, scheduled_date, farm_crops!inner(plant_id, status)')
+    .neq('farm_crops.status', 'archived');
+  if (error) throw error;
+  return (
+    data as unknown as {
+      task_type: ProgressRow['task_type'];
+      completed_at: string | null;
+      scheduled_date: string;
+      farm_crops: { plant_id: string };
+    }[]
+  ).map((row) => ({
+    task_type: row.task_type,
+    completed_at: row.completed_at,
+    scheduled_date: row.scheduled_date,
+    plant_id: row.farm_crops.plant_id,
+  }));
+}
+
 /** One task with its plant name, or null if it does not exist or is not visible to the user. */
 export async function getTaskById(taskId: string): Promise<CalendarTask | null> {
   const { data, error } = await supabase
