@@ -1,3 +1,7 @@
+---
+inclusion: always
+---
+
 # Product Decisions
 
 Resolved product decisions for the Farm Planning App MVP. These apply across all implementation phases and override any conflicting guidance in the source PRD where noted.
