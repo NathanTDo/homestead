@@ -28,6 +28,7 @@ jest.mock('../../src/features/farm', () => ({
 jest.mock('../../src/repositories/plantRepository', () => ({ searchPlants: jest.fn() }));
 jest.mock('../../src/repositories/taskRepository', () => ({
   getUpcomingTasks: jest.fn(),
+  getProgressRows: jest.fn(),
   completeTask: jest.fn(),
   uncompleteTask: jest.fn(),
 }));
@@ -56,6 +57,7 @@ beforeEach(() => {
   mockCrops = [];
   (plantRepository.searchPlants as jest.Mock).mockResolvedValue(CATALOG);
   getUpcomingTasks.mockResolvedValue([]);
+  (taskRepository.getProgressRows as jest.Mock).mockResolvedValue([]);
   (openMeteo.geocodeLocation as jest.Mock).mockResolvedValue({
     name: 'San Francisco',
     latitude: 1,

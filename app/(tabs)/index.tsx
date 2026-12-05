@@ -12,7 +12,7 @@ import { WeatherWidget } from '@/components/weather';
 import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import { useFarm } from '@/features/farm';
 import { usePlants } from '@/features/plants';
-import { useUpcomingTasks } from '@/features/tasks';
+import { usePlantProgress, useUpcomingTasks } from '@/features/tasks';
 import type { CalendarTask, Plant } from '@/types';
 
 interface TaskNotice {
@@ -33,6 +33,7 @@ export default function HomeScreen() {
   const { allPlants, loading, error, offline, reload } = usePlants('');
   const upcoming = useUpcomingTasks();
   const { refresh: refreshTasks, completeTask, undoCompleteTask } = upcoming;
+  const { progressByPlant, refresh: refreshProgress } = usePlantProgress();
   // The notice at the bottom: "Task completed" with Undo, or a message when saving failed.
   const [notice, setNotice] = useState<TaskNotice | null>(null);
   const clearNotice = useCallback(() => setNotice(null), []);
@@ -40,14 +41,18 @@ export default function HomeScreen() {
   async function handleComplete(task: CalendarTask) {
     const id = task.id;
     setNotice({ id: `done:${id}`, message: 'Task completed', undoTaskId: id });
-    if (!(await completeTask(id))) {
+    if (await completeTask(id)) {
+      refreshProgress();
+    } else {
       setNotice({ id: `fail:${id}`, message: 'Could not complete the task. Try again.' });
     }
   }
 
   async function handleUndo(taskId: string) {
     setNotice(null);
-    if (!(await undoCompleteTask(taskId))) {
+    if (await undoCompleteTask(taskId)) {
+      refreshProgress();
+    } else {
       setNotice({ id: `undo-fail:${taskId}`, message: 'Could not undo. The task is still done.' });
     }
   }
@@ -58,9 +63,12 @@ export default function HomeScreen() {
   const hasFocusedOnce = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      if (hasFocusedOnce.current) refreshTasks();
+      if (hasFocusedOnce.current) {
+        refreshTasks();
+        refreshProgress();
+      }
       hasFocusedOnce.current = true;
-    }, [refreshTasks]),
+    }, [refreshTasks, refreshProgress]),
   );
 
   const location = (farm.location ?? '').trim() || null;
@@ -108,6 +116,7 @@ export default function HomeScreen() {
         ) : (
           <PlantOverview
             plants={farmPlants}
+            progressByPlant={progressByPlant}
             onPressPlant={(plant) => router.push(`/plants/${plant.slug}`)}
             onViewAll={() => router.push('/plants')}
           />
@@ -151,6 +160,7 @@ export default function HomeScreen() {
         onChanged={(saved) => {
           setOpenTask(saved);
           refreshTasks();
+          refreshProgress();
         }}
       />
     </>

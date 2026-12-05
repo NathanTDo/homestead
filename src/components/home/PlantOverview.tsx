@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { ProgressBar } from '@/components/common';
 import { PlantImage } from '@/components/plants';
 import { Text, View } from '@/components/Themed';
+import { EMPTY_PROGRESS, type TaskProgress } from '@/features/tasks/logic';
 import { usePalette, useThemedStyles } from '@/theme';
 import type { Plant } from '@/types';
+import { MilestoneProgress } from './MilestoneProgress';
 import { SectionCard, createSectionBodyStyles } from './SectionCard';
 
 /** How many plants show before "Show more" is tapped. */
@@ -13,13 +14,20 @@ export const PLANT_PREVIEW_COUNT = 3;
 interface PlantOverviewProps {
   /** The farm's plants, in the order to show them. */
   plants: readonly Plant[];
+  /** Task progress by plant id. Null while it is loading or could not be loaded. */
+  progressByPlant?: ReadonlyMap<string, TaskProgress> | null;
   onPressPlant: (plant: Plant) => void;
   /** Opens the full plant list. */
   onViewAll: () => void;
 }
 
 /** The home screen's "Your Plants" section: a few plants, each with a progress bar. */
-export function PlantOverview({ plants, onPressPlant, onViewAll }: PlantOverviewProps) {
+export function PlantOverview({
+  plants,
+  progressByPlant = null,
+  onPressPlant,
+  onViewAll,
+}: PlantOverviewProps) {
   const palette = usePalette();
   const body = useThemedStyles(createSectionBodyStyles);
   const [expanded, setExpanded] = useState(false);
@@ -52,10 +60,12 @@ export function PlantOverview({ plants, onPressPlant, onViewAll }: PlantOverview
                   <Text style={[styles.name, body.itemText]} numberOfLines={1}>
                     {plant.name}
                   </Text>
-                  {/* The progress logic is not decided yet, so every bar starts empty. */}
-                  <ProgressBar
-                    progress={0}
+                  <MilestoneProgress
                     label={`${plant.name} milestone progress`}
+                    progress={
+                      progressByPlant ? (progressByPlant.get(plant.id) ?? EMPTY_PROGRESS) : null
+                    }
+                    textColor={palette.sectionItemText}
                     color={palette.sectionBodyAccent}
                     trackColor={palette.sectionItemTrack}
                   />
