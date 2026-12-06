@@ -38,3 +38,8 @@ export function localDateFromIso(date: IsoDate): Date {
 export function todayIso(now: Date = new Date()): IsoDate {
   return isoDateFromLocal(now);
 }
+
+/** The device's IANA time zone, e.g. "Europe/Paris". Sent to the server so it counts days the same way. */
+export function deviceTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}

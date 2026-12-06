@@ -27,6 +27,8 @@ export interface Profile {
   email: string;
   display_name: string | null;
   onboarding_data: OnboardingData | null;
+  /** IANA time zone, e.g. "America/Chicago". Week and day boundaries follow it. */
+  timezone: string;
   created_at: string;
   updated_at: string;
 }
@@ -147,4 +149,19 @@ export interface CalendarTask {
   description: string | null;
   scheduled_date: string;
   completed_at: string | null;
+}
+
+/** What `get_weekly_streak` returns. All dates are "YYYY-MM-DD" in the user's own time zone. */
+export interface WeeklyStreak {
+  /** Active days this week needs. Fewer in the week the user joined. */
+  target: number;
+  today: string;
+  /** The Monday of this week. */
+  week_start: string;
+  /** The days this week with a completed task, oldest first. */
+  active_dates: string[];
+  /** Consecutive successful weeks, counting this week once it reaches the target. */
+  current_streak: number;
+  /** The best run of successful weeks so far. Not shown in the app yet. */
+  longest_streak: number;
 }

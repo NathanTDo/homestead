@@ -6,6 +6,7 @@ const baseProfile: Profile = {
   email: 'a@test.dev',
   display_name: 'A',
   onboarding_data: null,
+  timezone: 'UTC',
   created_at: '',
   updated_at: '',
 };

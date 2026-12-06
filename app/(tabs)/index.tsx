@@ -5,13 +5,14 @@ import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/components/navigation';
 import { ErrorState, LoadingState, Snackbar } from '@/components/common';
-import { PlantOverview, TaskOverview } from '@/components/home';
+import { PlantOverview, TaskOverview, WeeklyStreak } from '@/components/home';
 import { TaskPopupModal } from '@/components/tasks';
 import { Text, View } from '@/components/Themed';
 import { WeatherWidget } from '@/components/weather';
 import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import { useFarm } from '@/features/farm';
 import { usePlants } from '@/features/plants';
+import { useWeeklyStreak } from '@/features/streak';
 import { usePlantProgress, useUpcomingTasks } from '@/features/tasks';
 import type { CalendarTask, Plant } from '@/types';
 
@@ -34,6 +35,8 @@ export default function HomeScreen() {
   const upcoming = useUpcomingTasks();
   const { refresh: refreshTasks, completeTask, undoCompleteTask } = upcoming;
   const { progressByPlant, refresh: refreshProgress } = usePlantProgress();
+  const streak = useWeeklyStreak();
+  const refreshStreak = streak.refresh;
   // The notice at the bottom: "Task completed" with Undo, or a message when saving failed.
   const [notice, setNotice] = useState<TaskNotice | null>(null);
   const clearNotice = useCallback(() => setNotice(null), []);
@@ -43,6 +46,7 @@ export default function HomeScreen() {
     setNotice({ id: `done:${id}`, message: 'Task completed', undoTaskId: id });
     if (await completeTask(id)) {
       refreshProgress();
+      refreshStreak();
     } else {
       setNotice({ id: `fail:${id}`, message: 'Could not complete the task. Try again.' });
     }
@@ -52,6 +56,7 @@ export default function HomeScreen() {
     setNotice(null);
     if (await undoCompleteTask(taskId)) {
       refreshProgress();
+      refreshStreak();
     } else {
       setNotice({ id: `undo-fail:${taskId}`, message: 'Could not undo. The task is still done.' });
     }
@@ -66,9 +71,10 @@ export default function HomeScreen() {
       if (hasFocusedOnce.current) {
         refreshTasks();
         refreshProgress();
+      refreshStreak();
       }
       hasFocusedOnce.current = true;
-    }, [refreshTasks, refreshProgress]),
+    }, [refreshTasks, refreshProgress, refreshStreak]),
   );
 
   const location = (farm.location ?? '').trim() || null;
@@ -97,6 +103,18 @@ export default function HomeScreen() {
             <Ionicons name="settings-outline" size={26} color={palette.text} />
           </Pressable>
         </View>
+        {streak.loading ? (
+          <LoadingState fullScreen={false} message="Loading your streak" />
+        ) : streak.error || !streak.data ? (
+          <ErrorState
+            fullScreen={false}
+            message="Could not load your streak."
+            offline={streak.offline}
+            onRetry={streak.reload}
+          />
+        ) : (
+          <WeeklyStreak streak={streak.data} />
+        )}
         <View style={styles.row}>
           {/* The left half is left free for upcoming home screen content. */}
           <View style={styles.half} />
@@ -161,6 +179,7 @@ export default function HomeScreen() {
           setOpenTask(saved);
           refreshTasks();
           refreshProgress();
+      refreshStreak();
         }}
       />
     </>
