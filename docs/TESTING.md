@@ -210,6 +210,17 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
 - Screen test: `ui/homeScreen` (three tasks, then 6, 9 and 10 with "See more", no button once all
   are shown, and none for three tasks or fewer).
 
+### Weekly streak (spec: `.kiro/specs/phase-16-weekly-streak`)
+- Unit: `features/streak` (the seven days, today and future markers, month ends, every message,
+  and that "achieved" shows only when the goal is met).
+- Component and screen: `ui/weeklyStreak` (count, progress, day labels, singular, no longest
+  streak shown), and `ui/homeScreen` (first section above the weather, error and retry, time zone sent).
+- Integration and security: `integration/weekly-streak`, with a fixed clock for every check:
+  distinct days, 3 vs 4 days, week in progress, no double counting, break after the week ends,
+  history kept, skipped weeks, revert, duplicate requests, daylight saving and midnight, time
+  zone changes, the signup week, other users' data, forged completer or date, future timestamps.
+- Manual: the card on a phone in both looks, and a completion around midnight after changing the
+  phone's time zone.
 ## Known gaps
 
 - Only the calendar, plants, home and profile screens have render tests. The other screens are checked by hand.

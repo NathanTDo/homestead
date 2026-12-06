@@ -5,6 +5,7 @@ import { OFFLINE_MESSAGE, SNACKBAR_DURATION_MS } from '../../src/components/comm
 import HomeScreen from '../../app/(tabs)/index';
 import * as plantRepository from '../../src/repositories/plantRepository';
 import * as taskRepository from '../../src/repositories/taskRepository';
+import * as streakRepository from '../../src/repositories/streakRepository';
 import * as openMeteo from '../../src/services/weather/openMeteo';
 import type { CalendarTask, FarmCrop, Plant } from '../../src/types';
 
@@ -32,6 +33,10 @@ jest.mock('../../src/repositories/taskRepository', () => ({
   completeTask: jest.fn(),
   uncompleteTask: jest.fn(),
 }));
+jest.mock('../../src/repositories/streakRepository', () => ({
+  getWeeklyStreak: jest.fn(),
+  setTimezone: jest.fn(),
+}));
 jest.mock('../../src/services/weather/openMeteo', () => ({
   geocodeLocation: jest.fn(),
   fetchCurrentWeather: jest.fn(),
@@ -57,6 +62,15 @@ beforeEach(() => {
   mockCrops = [];
   (plantRepository.searchPlants as jest.Mock).mockResolvedValue(CATALOG);
   getUpcomingTasks.mockResolvedValue([]);
+  (streakRepository.setTimezone as jest.Mock).mockResolvedValue(undefined);
+  (streakRepository.getWeeklyStreak as jest.Mock).mockResolvedValue({
+    target: 4,
+    today: '2025-03-05',
+    week_start: '2025-03-03',
+    active_dates: ['2025-03-03'],
+    current_streak: 1,
+    longest_streak: 1,
+  });
   (taskRepository.getProgressRows as jest.Mock).mockResolvedValue([]);
   (openMeteo.geocodeLocation as jest.Mock).mockResolvedValue({
     name: 'San Francisco',
@@ -68,6 +82,25 @@ beforeEach(() => {
     weatherCode: 61,
     highF: 66.2,
     lowF: 49.4,
+  });
+});
+
+describe('HomeScreen weekly streak', () => {
+  it('is the first section, above the weather', async () => {
+    await renderHome();
+    const streak = await screen.findByText('1 week streak');
+    const weather = await screen.findByText('San Francisco');
+    const order = JSON.stringify(screen.toJSON());
+    expect(order.indexOf('1 week streak')).toBeLessThan(order.indexOf('San Francisco'));
+    expect(streak).toBeTruthy();
+    expect(weather).toBeTruthy();
+  });
+
+  it('sends the device time zone and offers a retry when the streak fails', async () => {
+    (streakRepository.getWeeklyStreak as jest.Mock).mockRejectedValueOnce(new Error('boom'));
+    await renderHome();
+    expect(await screen.findByText('Could not load your streak.')).toBeTruthy();
+    expect(streakRepository.setTimezone).toHaveBeenCalledWith(expect.any(String));
   });
 });
 
