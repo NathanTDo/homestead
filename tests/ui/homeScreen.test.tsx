@@ -80,8 +80,11 @@ beforeEach(() => {
   (openMeteo.fetchCurrentWeather as jest.Mock).mockResolvedValue({
     temperatureF: 61.6,
     weatherCode: 61,
+    isDay: true,
+    windMph: 5,
     highF: 66.2,
     lowF: 49.4,
+    days: [{ date: '2025-01-06', highF: 66.2, lowF: 49.4, weatherCode: 61 }],
   });
 });
 

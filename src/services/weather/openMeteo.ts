@@ -98,29 +98,52 @@ export interface CurrentWeather {
   temperatureF: number;
   /** WMO weather code, see describeWeatherCode. */
   weatherCode: number;
+  isDay: boolean;
+  windMph: number;
   highF: number;
   lowF: number;
+  /** Today and the next six days. */
+  days: { date: string; highF: number; lowF: number; weatherCode: number }[];
 }
 
-/** The temperature and sky right now, plus today's high and low, at a point. */
+/** The temperature and sky right now, plus a 7-day outlook (today first), at a point. */
 export async function fetchCurrentWeather(point: GeoPoint): Promise<CurrentWeather> {
   const params = new URLSearchParams({
     latitude: String(point.latitude),
     longitude: String(point.longitude),
-    current: 'temperature_2m,weather_code',
-    daily: 'temperature_2m_max,temperature_2m_min',
+    current: 'temperature_2m,weather_code,is_day,wind_speed_10m',
+    wind_speed_unit: 'mph',
+    daily: 'temperature_2m_max,temperature_2m_min,weather_code',
     temperature_unit: 'fahrenheit',
-    forecast_days: '1',
+    forecast_days: '7',
     timezone: 'auto',
   });
   const { current, daily } = await getJson<{
-    current: { temperature_2m: number; weather_code: number };
-    daily: { temperature_2m_max: number[]; temperature_2m_min: number[] };
+    current: {
+      temperature_2m: number;
+      weather_code: number;
+      is_day: number;
+      wind_speed_10m: number;
+    };
+    daily: {
+      time: string[];
+      temperature_2m_max: number[];
+      temperature_2m_min: number[];
+      weather_code: number[];
+    };
   }>(`${FORECAST_URL}?${params.toString()}`);
   return {
     temperatureF: current.temperature_2m,
     weatherCode: current.weather_code,
+    isDay: current.is_day === 1,
+    windMph: current.wind_speed_10m,
     highF: daily.temperature_2m_max[0],
     lowF: daily.temperature_2m_min[0],
+    days: daily.time.map((date, i) => ({
+      date,
+      highF: daily.temperature_2m_max[i],
+      lowF: daily.temperature_2m_min[i],
+      weatherCode: daily.weather_code[i],
+    })),
   };
 }
