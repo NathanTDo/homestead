@@ -69,13 +69,27 @@ describe('fetchForecast', () => {
 describe('fetchCurrentWeather', () => {
   it('returns the current reading with today’s high and low', async () => {
     respond({
-      current: { temperature_2m: 61.6, weather_code: 3 },
-      daily: { temperature_2m_max: [66], temperature_2m_min: [49] },
+      current: { temperature_2m: 61.6, weather_code: 3, is_day: 0, wind_speed_10m: 12 },
+      daily: {
+        time: ['2025-01-06'],
+        temperature_2m_max: [66],
+        temperature_2m_min: [49],
+        weather_code: [61],
+      },
     });
     const weather = await fetchCurrentWeather({ name: 'X', latitude: 1, longitude: 2 });
     const url = new URL(fetchMock.mock.calls[0][0]);
-    expect(url.searchParams.get('current')).toBe('temperature_2m,weather_code');
+    expect(url.searchParams.get('current')).toBe('temperature_2m,weather_code,is_day,wind_speed_10m');
     expect(url.searchParams.get('temperature_unit')).toBe('fahrenheit');
-    expect(weather).toEqual({ temperatureF: 61.6, weatherCode: 3, highF: 66, lowF: 49 });
+    expect(url.searchParams.get('forecast_days')).toBe('7');
+    expect(weather).toEqual({
+      temperatureF: 61.6,
+      weatherCode: 3,
+      isDay: false,
+      windMph: 12,
+      highF: 66,
+      lowF: 49,
+      days: [{ date: '2025-01-06', highF: 66, lowF: 49, weatherCode: 61 }],
+    });
   });
 });

@@ -115,13 +115,7 @@ export default function HomeScreen() {
         ) : (
           <WeeklyStreak streak={streak.data} />
         )}
-        <View style={styles.row}>
-          {/* The left half is left free for upcoming home screen content. */}
-          <View style={styles.half} />
-          <View style={styles.half}>
-            <WeatherWidget location={location} />
-          </View>
-        </View>
+        <WeatherWidget location={location} />
         {loading ? (
           <LoadingState fullScreen={false} message="Loading your plants" />
         ) : error ? (
@@ -192,6 +186,4 @@ const createStyles = (palette: Palette) =>
     titleRow: { justifyContent: 'center', marginVertical: 12 },
     title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center' },
     cog: { position: 'absolute', right: 0 },
-    row: { flexDirection: 'row', gap: 12 },
-    half: { flex: 1 },
   });
