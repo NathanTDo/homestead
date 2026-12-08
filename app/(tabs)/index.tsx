@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/components/navigation';
 import { ErrorState, LoadingState, Snackbar } from '@/components/common';
-import { PlantOverview, TaskOverview, WeeklyStreak } from '@/components/home';
+import { DailyTasks, PlantOverview, TaskOverview, WeeklyStreak } from '@/components/home';
 import { TaskPopupModal } from '@/components/tasks';
 import { Text, View } from '@/components/Themed';
 import { WeatherWidget } from '@/components/weather';
@@ -13,7 +13,7 @@ import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import { useFarm } from '@/features/farm';
 import { usePlants } from '@/features/plants';
 import { useWeeklyStreak } from '@/features/streak';
-import { usePlantProgress, useUpcomingTasks } from '@/features/tasks';
+import { usePlantProgress, useTodaysTasks, useUpcomingTasks } from '@/features/tasks';
 import type { CalendarTask, Plant } from '@/types';
 
 interface TaskNotice {
@@ -34,6 +34,8 @@ export default function HomeScreen() {
   const { allPlants, loading, error, offline, reload } = usePlants('');
   const upcoming = useUpcomingTasks();
   const { refresh: refreshTasks, completeTask, undoCompleteTask } = upcoming;
+  const daily = useTodaysTasks();
+  const refreshDaily = daily.refresh;
   const { progressByPlant, refresh: refreshProgress } = usePlantProgress();
   const streak = useWeeklyStreak();
   const refreshStreak = streak.refresh;
@@ -45,6 +47,7 @@ export default function HomeScreen() {
     const id = task.id;
     setNotice({ id: `done:${id}`, message: 'Task completed', undoTaskId: id });
     if (await completeTask(id)) {
+      refreshDaily();
       refreshProgress();
       refreshStreak();
     } else {
@@ -55,12 +58,23 @@ export default function HomeScreen() {
   async function handleUndo(taskId: string) {
     setNotice(null);
     if (await undoCompleteTask(taskId)) {
+      refreshDaily();
       refreshProgress();
       refreshStreak();
     } else {
       setNotice({ id: `undo-fail:${taskId}`, message: 'Could not undo. The task is still done.' });
     }
   }
+  async function handleCompleteDaily(task: CalendarTask) {
+    if (await daily.completeTask(task.id)) {
+      refreshTasks();
+      refreshProgress();
+      refreshStreak();
+    } else {
+      setNotice({ id: `fail:${task.id}`, message: 'Could not complete the task. Try again.' });
+    }
+  }
+
   // Kept apart from the list, so the popup stays open when a done task leaves the list.
   const [openTask, setOpenTask] = useState<CalendarTask | null>(null);
 
@@ -70,11 +84,12 @@ export default function HomeScreen() {
     useCallback(() => {
       if (hasFocusedOnce.current) {
         refreshTasks();
+        refreshDaily();
         refreshProgress();
-      refreshStreak();
+        refreshStreak();
       }
       hasFocusedOnce.current = true;
-    }, [refreshTasks, refreshProgress, refreshStreak]),
+    }, [refreshTasks, refreshDaily, refreshProgress, refreshStreak]),
   );
 
   const location = (farm.location ?? '').trim() || null;
@@ -133,6 +148,23 @@ export default function HomeScreen() {
             onViewAll={() => router.push('/plants')}
           />
         )}
+        {daily.loading ? (
+          <LoadingState fullScreen={false} message="Loading today's tasks" />
+        ) : daily.error ? (
+          <ErrorState
+            fullScreen={false}
+            message="Could not load today's tasks."
+            offline={daily.offline}
+            onRetry={daily.reload}
+          />
+        ) : (
+          <DailyTasks
+            tasks={daily.tasks}
+            today={daily.today}
+            onPressTask={setOpenTask}
+            onCompleteTask={handleCompleteDaily}
+          />
+        )}
         {upcoming.loading ? (
           <LoadingState fullScreen={false} message="Loading your tasks" />
         ) : upcoming.error ? (
@@ -172,8 +204,9 @@ export default function HomeScreen() {
         onChanged={(saved) => {
           setOpenTask(saved);
           refreshTasks();
+          refreshDaily();
           refreshProgress();
-      refreshStreak();
+          refreshStreak();
         }}
       />
     </>

@@ -1,4 +1,4 @@
-export { usePlantProgress, useUpcomingTasks } from './hooks';
+export { usePlantProgress, useTodaysTasks, useUpcomingTasks } from './hooks';
 export {
   UPCOMING_TASK_COUNT,
   UPCOMING_TASK_FETCH,
@@ -6,6 +6,8 @@ export {
   UPCOMING_TASK_STEP,
   EMPTY_PROGRESS,
   calculateProgress,
+  dailyProgress,
+  orderDailyTasks,
   describeTaskDate,
   groupProgressByPlant,
 } from './logic';

@@ -1,5 +1,5 @@
-import { TASK_CATEGORY } from '@/constants/taskTypes';
-import type { TaskType } from '@/types';
+import { TASK_CATEGORY, sortTasksForDisplay } from '@/constants/taskTypes';
+import type { CalendarTask, TaskType } from '@/types';
 import { addDays, formatShortDate, type IsoDate } from '@/utils/dates';
 
 /** How many upcoming tasks the home tab lists at first. */
@@ -104,4 +104,28 @@ export function groupProgressByPlant(
     else byPlant.set(task.plant_id, [task]);
   }
   return new Map([...byPlant].map(([plantId, list]) => [plantId, calculateProgress(list, today)]));
+}
+
+/** Today's tasks in display order: planting first, then the rest, with done tasks at the bottom. */
+export function orderDailyTasks(
+  tasks: readonly CalendarTask[],
+  justCompleted: ReadonlySet<string> = new Set(),
+): CalendarTask[] {
+  const marked = tasks.map((task) =>
+    justCompleted.has(task.id) && !task.completed_at
+      ? { ...task, completed_at: new Date().toISOString() }
+      : task,
+  );
+  const sorted = sortTasksForDisplay(marked);
+  return [...sorted.filter((t) => !t.completed_at), ...sorted.filter((t) => t.completed_at)];
+}
+
+/** How many of today's tasks are done, and the rounded percentage (0 when there are none). */
+export function dailyProgress(tasks: readonly { completed_at: string | null }[]) {
+  const done = tasks.filter((t) => t.completed_at).length;
+  return {
+    done,
+    total: tasks.length,
+    percent: tasks.length ? Math.round((done / tasks.length) * 100) : 0,
+  };
 }

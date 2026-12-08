@@ -54,13 +54,16 @@ export function SwipeableTask({ task, today, onComplete, onPress }: SwipeableTas
     onComplete(task);
   }, [onComplete, task]);
 
-  const completable = canCompleteTask(task.task_type);
+  // A done task stays in the list (e.g. today's tasks), crossed off and no longer swipeable.
+  const done = task.completed_at !== null;
+  const completable = canCompleteTask(task.task_type) && !done;
   const date = describeTaskDate(task.scheduled_date, today);
 
   const row = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${task.title}, ${task.plant_name}, ${date}`}
+      accessibilityLabel={`${task.title}, ${task.plant_name}, ${date}${done ? ', done' : ''}`}
+      accessibilityState={{ checked: done }}
       accessibilityActions={
         completable ? [{ name: 'complete', label: 'Complete task' }] : undefined
       }
@@ -68,13 +71,13 @@ export function SwipeableTask({ task, today, onComplete, onPress }: SwipeableTas
         if (event.nativeEvent.actionName === 'complete') complete();
       }}
       onPress={() => onPress(task)}
-      style={body.row}
+      style={[body.row, done && styles.done]}
     >
       <View style={[styles.icon, { backgroundColor: getTaskColor(task.task_type) }]}>
         <Ionicons name={TASK_TYPE_ICONS[task.task_type]} size={22} color="#fff" />
       </View>
       <View style={styles.rowText}>
-        <Text style={[styles.name, body.itemText]} numberOfLines={1}>
+        <Text style={[styles.name, body.itemText, done && styles.crossed]} numberOfLines={1}>
           {task.title}
         </Text>
         <Text style={[styles.plant, body.itemMuted]} numberOfLines={1}>
@@ -154,6 +157,8 @@ const createStyles = (palette: Palette) =>
       backgroundColor: COMPLETE_GREEN,
     },
     actionText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+    done: { opacity: 0.55 },
+    crossed: { textDecorationLine: 'line-through' },
     icon: {
       width: 40,
       height: 40,

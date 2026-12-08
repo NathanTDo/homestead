@@ -1,9 +1,9 @@
-import { sortTasksForDisplay } from '@/constants/taskTypes';
+import { canCompleteTask, sortTasksForDisplay } from '@/constants/taskTypes';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import * as taskRepository from '@/repositories/taskRepository';
 import { todayIso } from '@/utils/dates';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { groupProgressByPlant, UPCOMING_TASK_FETCH, UPCOMING_TASK_MAX } from './logic';
+import { groupProgressByPlant, orderDailyTasks, UPCOMING_TASK_FETCH, UPCOMING_TASK_MAX } from './logic';
 
 /**
  * The next tasks to do, soonest first, up to `limit` (the most the home tab can show). Call
@@ -119,4 +119,41 @@ export function usePlantProgress() {
     [data, today],
   );
   return { progressByPlant, loading, error, offline, reload, refresh };
+}
+
+/**
+ * The tasks due today (the device's calendar day) that the user can tick off, done ones last.
+ * `completeTask` marks one task done at once and saves only that task. If saving fails the task
+ * goes back to pending and the call resolves to `false`. Call `refresh` to pick up changes.
+ */
+export function useTodaysTasks() {
+  const today = todayIso();
+  const { data, loading, error, offline, reload, refresh } = useAsyncData(
+    () => taskRepository.getTasksForDay(today),
+    `today:${today}`,
+  );
+  const [completedIds, setCompletedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const tasks = useMemo(
+    () =>
+      orderDailyTasks(
+        (data ?? []).filter((task) => canCompleteTask(task.task_type)),
+        completedIds,
+      ),
+    [data, completedIds],
+  );
+  const completeTask = useCallback(async (taskId: string): Promise<boolean> => {
+    setCompletedIds((previous) => new Set(previous).add(taskId));
+    try {
+      await taskRepository.completeTask(taskId);
+      return true;
+    } catch {
+      setCompletedIds((previous) => {
+        const next = new Set(previous);
+        next.delete(taskId);
+        return next;
+      });
+      return false;
+    }
+  }, []);
+  return { tasks, today, loading, error, offline, reload, refresh, completeTask };
 }
