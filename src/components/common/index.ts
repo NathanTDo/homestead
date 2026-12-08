@@ -3,6 +3,7 @@ export { ChipSelect } from './ChipSelect';
 export type { ChipOption } from './ChipSelect';
 export { FormField } from './FormField';
 export { ProgressBar } from './ProgressBar';
+export { RingProgress } from './RingProgress';
 export { SearchInput } from './SearchInput';
 export { DateField } from './DateField';
 export { EmptyState } from './EmptyState';

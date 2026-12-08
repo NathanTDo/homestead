@@ -111,6 +111,18 @@ export async function getUpcomingTasks(from: string, limit: number): Promise<Cal
   if (error) throw error;
   return (data as unknown as CalendarRow[]).map(toCalendarTask);
 }
+/** Every task scheduled on one day, done or not, with plant names. Archived crops are left out. */
+export async function getTasksForDay(date: string): Promise<CalendarTask[]> {
+  const { data, error } = await supabase
+    .from('growing_tasks')
+    .select(CALENDAR_COLUMNS)
+    .eq('scheduled_date', date)
+    .neq('farm_crops.status', 'archived')
+    .order('created_at');
+  if (error) throw error;
+  return (data as unknown as CalendarRow[]).map(toCalendarTask);
+}
+
 /** What progress is worked out from: one task, with the plant it belongs to. */
 export interface ProgressRow {
   task_type: CalendarTask['task_type'];

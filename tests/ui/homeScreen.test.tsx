@@ -29,6 +29,7 @@ jest.mock('../../src/features/farm', () => ({
 jest.mock('../../src/repositories/plantRepository', () => ({ searchPlants: jest.fn() }));
 jest.mock('../../src/repositories/taskRepository', () => ({
   getUpcomingTasks: jest.fn(),
+  getTasksForDay: jest.fn(),
   getProgressRows: jest.fn(),
   completeTask: jest.fn(),
   uncompleteTask: jest.fn(),
@@ -62,6 +63,7 @@ beforeEach(() => {
   mockCrops = [];
   (plantRepository.searchPlants as jest.Mock).mockResolvedValue(CATALOG);
   getUpcomingTasks.mockResolvedValue([]);
+  (taskRepository.getTasksForDay as jest.Mock).mockResolvedValue([]);
   (streakRepository.setTimezone as jest.Mock).mockResolvedValue(undefined);
   (streakRepository.getWeeklyStreak as jest.Mock).mockResolvedValue({
     target: 4,
