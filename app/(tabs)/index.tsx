@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,7 @@ import { Text, View } from '@/components/Themed';
 import { WeatherWidget } from '@/components/weather';
 import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import { useFarm } from '@/features/farm';
-import { usePlants } from '@/features/plants';
+import { usePlantSortMode, usePlants, useSortContext, useSortedPlants } from '@/features/plants';
 import { useWeeklyStreak } from '@/features/streak';
 import { usePlantProgress, useTodaysTasks, useUpcomingTasks } from '@/features/tasks';
 import type { CalendarTask, Plant } from '@/types';
@@ -94,9 +94,16 @@ export default function HomeScreen() {
 
   const location = (farm.location ?? '').trim() || null;
 
-  const farmPlants = crops
-    .map((crop) => allPlants.find((plant) => plant.id === crop.plant_id))
-    .filter((plant): plant is Plant => plant !== undefined);
+  const farmPlants = useMemo(
+    () =>
+      crops
+        .map((crop) => allPlants.find((plant) => plant.id === crop.plant_id))
+        .filter((plant): plant is Plant => plant !== undefined),
+    [crops, allPlants],
+  );
+  const plantSort = usePlantSortMode('home');
+  const sortContext = useSortContext([plantSort.mode], farm.location, crops);
+  const sortedFarmPlants = useSortedPlants(farmPlants, plantSort.mode, sortContext);
 
   return (
     <>
@@ -142,7 +149,8 @@ export default function HomeScreen() {
           />
         ) : (
           <PlantOverview
-            plants={farmPlants}
+            plants={sortedFarmPlants}
+            sort={{ mode: plantSort.mode, onChange: plantSort.setMode }}
             progressByPlant={progressByPlant}
             onPressPlant={(plant) => router.push(`/plants/${plant.slug}`)}
             onViewAll={() => router.push('/plants')}

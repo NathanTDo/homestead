@@ -7,6 +7,8 @@ interface SectionCardProps {
   title: string;
   /** A text button at the right of the label strip, e.g. "View all". */
   action?: { label: string; onPress: () => void };
+  /** Shown after the action, at the far right of the label strip, e.g. a sort button. */
+  trailing?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -15,7 +17,7 @@ interface SectionCardProps {
  * the content. In the light look the whole card is the label green, and each item sits on its
  * own cream tile.
  */
-export function SectionCard({ title, action, children }: SectionCardProps) {
+export function SectionCard({ title, action, trailing, children }: SectionCardProps) {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.card}>
@@ -23,11 +25,14 @@ export function SectionCard({ title, action, children }: SectionCardProps) {
         <Text accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
-        {action ? (
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={action.onPress}>
-            <Text style={styles.action}>{action.label}</Text>
-          </Pressable>
-        ) : null}
+        <View style={styles.right}>
+          {action ? (
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={action.onPress}>
+              <Text style={styles.action}>{action.label}</Text>
+            </Pressable>
+          ) : null}
+          {trailing}
+        </View>
       </View>
       <View testID={`${title}-body`} style={styles.body}>
         {children}
@@ -80,6 +85,7 @@ const createStyles = (palette: Palette) =>
       paddingBottom: 12,
     },
     title: { fontSize: 18, fontWeight: '600', color: palette.sectionLabelText },
+    right: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'transparent' },
     action: {
       fontSize: 14,
       fontWeight: '600',
