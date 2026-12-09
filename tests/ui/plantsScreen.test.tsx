@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import PlantsScreen from '../../app/(tabs)/plants/index';
 import * as plantRepository from '../../src/repositories/plantRepository';
@@ -7,10 +8,17 @@ const mockPush = jest.fn();
 let mockCrops: FarmCrop[] = [];
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
-jest.mock('../../src/repositories/plantRepository', () => ({ searchPlants: jest.fn() }));
-jest.mock('../../src/features/farm', () => ({ useFarm: () => ({ crops: mockCrops }) }));
+jest.mock('../../src/repositories/plantRepository', () => ({
+  searchPlants: jest.fn(),
+  listPlantSeasons: jest.fn(),
+}));
+jest.mock('../../src/repositories/taskRepository', () => ({ getHarvestTasks: jest.fn() }));
+jest.mock('../../src/features/farm', () => ({
+  useFarm: () => ({ farm: { location: null }, crops: mockCrops }),
+}));
 
 const searchPlants = plantRepository.searchPlants as jest.Mock;
+const listPlantSeasons = plantRepository.listPlantSeasons as jest.Mock;
 
 const plant = (name: string): Plant => ({
   id: name.toLowerCase(),
@@ -22,10 +30,12 @@ const plant = (name: string): Plant => ({
 });
 const PLANTS = ['Garlic', 'Kale', 'Kohlrabi', 'Bok Choy'].map(plant);
 
-beforeEach(() => {
+beforeEach(async () => {
+  await AsyncStorage.clear();
   jest.clearAllMocks();
   mockCrops = [];
   searchPlants.mockResolvedValue(PLANTS);
+  listPlantSeasons.mockResolvedValue([]);
 });
 
 describe('PlantsScreen', () => {
@@ -85,5 +95,32 @@ describe('PlantsScreen', () => {
     expect(
       await screen.findByText('You appear to be offline. Check your connection and try again.'),
     ).toBeTruthy();
+  });
+  it('sorts A-Z by default, then re-sorts and closes the menu when an option is chosen', async () => {
+    await render(<PlantsScreen />);
+    await screen.findByRole('button', { name: 'Garlic' });
+    expect(screen.getByRole('button', { name: 'Sort plants, currently A–Z' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sort plants, currently A–Z' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Season' }));
+    expect(screen.getByRole('button', { name: 'Sort plants, currently Season' })).toBeTruthy();
+  });
+
+  it('does not offer Closest Harvest in Browse All, but does in Your Crops', async () => {
+    await render(<PlantsScreen />);
+    await screen.findByRole('button', { name: 'Garlic' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Sort plants, currently A–Z' }));
+    expect(screen.getByRole('radio', { name: 'Season' })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'Closest Harvest' })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'A–Z' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sort your crops, currently A–Z' }));
+    expect(screen.getByRole('radio', { name: 'Closest Harvest' })).toBeTruthy();
+  });
+  it('has a separate sort button for Your Crops', async () => {
+    await render(<PlantsScreen />);
+    await screen.findByRole('button', { name: 'Garlic' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Sort your crops, currently A–Z' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Season' }));
+    expect(screen.getByRole('button', { name: 'Sort your crops, currently Season' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sort plants, currently A–Z' })).toBeTruthy();
   });
 });

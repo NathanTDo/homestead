@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -57,7 +58,8 @@ const renderHome = () => render(<HomeScreen />, { wrapper: GestureHandlerRootVie
 const CATALOG = ['Garlic', 'Kale', 'Kohlrabi', 'Bok Choy', 'Peas'].map(plant);
 const crop = (p: Plant) => ({ id: `crop-${p.id}`, plant_id: p.id, status: 'planned' }) as FarmCrop;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await AsyncStorage.clear();
   jest.clearAllMocks();
   mockLocation = '94103';
   mockCrops = [];
@@ -176,11 +178,12 @@ describe('HomeScreen plant overview', () => {
   it('shows the first three plants with a progress bar each, and Show more for the rest', async () => {
     mockCrops = CATALOG.slice(0, 5).map(crop);
     await renderHome();
-    for (const name of ['Garlic', 'Kale', 'Kohlrabi']) {
+    // The overview sorts A–Z by default, so the first three are not the first three added.
+    for (const name of ['Bok Choy', 'Garlic', 'Kale']) {
       expect(await screen.findByRole('button', { name: name })).toBeTruthy();
       expect(screen.getByRole('progressbar', { name: `${name} milestone progress` })).toBeTruthy();
     }
-    expect(screen.queryByRole('button', { name: 'Bok Choy' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Kohlrabi' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Peas' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Show more (2)' })).toBeTruthy();
   });
@@ -219,6 +222,17 @@ describe('HomeScreen plant overview', () => {
     expect(mockPush).toHaveBeenCalledWith('/plants/kale');
     await fireEvent.press(screen.getByRole('button', { name: 'View all' }));
     expect(mockPush).toHaveBeenCalledWith('/plants');
+  });
+  it('sorts the plants overview from a button to the right of View all', async () => {
+    mockCrops = [crop(CATALOG[0]), crop(CATALOG[1])];
+    await renderHome();
+    await screen.findByRole('button', { name: 'Kale' });
+    expect(screen.getByRole('button', { name: 'View all' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sort your plants, currently A–Z' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Closest Harvest' }));
+    expect(
+      screen.getByRole('button', { name: 'Sort your plants, currently Closest Harvest' }),
+    ).toBeTruthy();
   });
   it('invites the user to add plants when the farm has none', async () => {
     await renderHome();

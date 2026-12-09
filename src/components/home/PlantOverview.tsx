@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { PlantImage } from '@/components/plants';
+import { PlantImage, SortMenu } from '@/components/plants';
 import { Text, View } from '@/components/Themed';
+import type { PlantSortMode } from '@/features/plants';
 import { EMPTY_PROGRESS, type TaskProgress } from '@/features/tasks/logic';
 import { usePalette, useThemedStyles } from '@/theme';
 import type { Plant } from '@/types';
@@ -19,6 +20,8 @@ interface PlantOverviewProps {
   onPressPlant: (plant: Plant) => void;
   /** Opens the full plant list. */
   onViewAll: () => void;
+  /** The current sort and how to change it. No sort button without it. */
+  sort?: { mode: PlantSortMode; onChange: (mode: PlantSortMode) => void };
 }
 
 /** The home screen's "Your Plants" section: a few plants, each with a progress bar. */
@@ -27,6 +30,7 @@ export function PlantOverview({
   progressByPlant = null,
   onPressPlant,
   onViewAll,
+  sort,
 }: PlantOverviewProps) {
   const palette = usePalette();
   const body = useThemedStyles(createSectionBodyStyles);
@@ -35,7 +39,20 @@ export function PlantOverview({
   const shown = expanded ? plants : plants.slice(0, PLANT_PREVIEW_COUNT);
 
   return (
-    <SectionCard title="Your Plants" action={{ label: 'View all', onPress: onViewAll }}>
+    <SectionCard
+      title="Your Plants"
+      action={{ label: 'View all', onPress: onViewAll }}
+      trailing={
+        sort ? (
+          <SortMenu
+            name="your plants"
+            mode={sort.mode}
+            onChange={sort.onChange}
+            color={palette.sectionLabelText}
+          />
+        ) : null
+      }
+    >
       {plants.length === 0 ? (
         <View style={body.empty}>
           <Text style={[styles.emptyText, body.text]}>No plants on your farm yet</Text>

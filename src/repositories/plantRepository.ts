@@ -1,5 +1,5 @@
 import { supabase } from '@/services/supabase/client';
-import type { Plant } from '@/types';
+import type { Plant, Season } from '@/types';
 
 /** Lists the catalog, optionally filtered by a name search. */
 export async function searchPlants(query?: string): Promise<Plant[]> {
@@ -17,6 +17,16 @@ export async function searchPlants(query?: string): Promise<Plant[]> {
 
 export async function getPlantBySlug(slug: string): Promise<Plant | null> {
   const { data, error } = await supabase.from('plants').select('*').eq('slug', slug).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/** Seasons each plant can be grown in, from its active growing templates. */
+export async function listPlantSeasons(): Promise<{ plant_id: string; season: Season }[]> {
+  const { data, error } = await supabase
+    .from('growing_templates')
+    .select('plant_id, season')
+    .eq('is_active', true);
   if (error) throw error;
   return data;
 }
