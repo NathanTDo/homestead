@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import HomeScreen from '../../app/(tabs)/index';
+import HomeScreen from '../../app/(tabs)/(home)/index';
 import { dailyProgress, orderDailyTasks } from '../../src/features/tasks';
 import * as taskRepository from '../../src/repositories/taskRepository';
 import type { CalendarTask } from '../../src/types';

@@ -27,10 +27,10 @@ function TabsNavigator() {
       }}
     >
       <Tabs.Screen
-        name="index"
+        name="(home)"
         options={{
           title: 'Home',
-          headerShown: false, // the home screen draws its own title, like the calendar
+          headerShown: false, // the nested stack in (home)/ draws its own header
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'home' : 'home-outline'} size={26} color={color as string} />
           ),

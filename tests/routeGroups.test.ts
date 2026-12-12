@@ -8,7 +8,9 @@ describe('route groups', () => {
   for (const group of ['(auth)', '(onboarding)', '(tabs)']) {
     it(`${group} has an index route`, () => {
       const dir = join(__dirname, '..', 'app', group);
-      expect(existsSync(join(dir, 'index.tsx'))).toBe(true);
+      // The home tab is a stack, so its index lives in (home).
+      const index = group === '(tabs)' ? join(dir, '(home)', 'index.tsx') : join(dir, 'index.tsx');
+      expect(existsSync(index)).toBe(true);
     });
   }
 });

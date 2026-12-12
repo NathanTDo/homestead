@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
 import { useTabBarSpace } from '@/components/navigation';
@@ -16,6 +16,8 @@ export default function PlantDetailsScreen() {
   const tabBarSpace = useTabBarSpace();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
+  // Opened from Home (/plant/<slug>) or the Plants tab: the next screen stays in the same stack.
+  const fromHome = usePathname().startsWith('/plant/');
   const { data: plant, loading, error, offline, reload } = usePlant(slug);
   const { crops, addCrop, removeCrop } = useFarm();
   const [busy, setBusy] = useState(false);
@@ -79,7 +81,13 @@ export default function PlantDetailsScreen() {
             ) : (
               <Button
                 title="Set up schedule"
-                onPress={() => router.push(`/plants/${plant.slug}/select-template`)}
+                onPress={() =>
+                  router.push(
+                    fromHome
+                      ? `/plant/${plant.slug}/select-template`
+                      : `/plants/${plant.slug}/select-template`,
+                  )
+                }
               />
             )}
             <Button title="Remove" variant="link" onPress={confirmRemove} loading={busy} />
