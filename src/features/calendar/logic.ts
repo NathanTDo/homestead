@@ -1,6 +1,6 @@
 import { compareTaskPriority, getTaskColor } from '@/constants/taskTypes';
 import type { CalendarTask, TaskType } from '@/types';
-import { formatIsoDate, parseIsoDate, todayIso, type IsoDate } from '@/utils/dates';
+import { addDays, parseIsoDate, todayIso, type IsoDate } from '@/utils/dates';
 
 export interface MonthRef {
   year: number;
@@ -11,10 +11,13 @@ export interface MonthRef {
 export interface DayCell {
   date: IsoDate;
   day: number;
+  /** False for the days of the neighboring months that fill the grid. */
+  inMonth: boolean;
 }
 
-/** One row of the month grid, Sunday first. A null is a blank cell outside the month. */
-export type GridWeek = (DayCell | null)[];
+/** One row of the month grid, Sunday first. */
+export type GridWeek = DayCell[];
+export const GRID_WEEKS = 6;
 
 const MONTH_NAMES = [
   'January',
@@ -62,23 +65,29 @@ export function monthRange(ref: MonthRef): { from: IsoDate; to: IsoDate } {
   return { from: firstOfMonth(ref), to: firstOfMonth(shiftMonth(ref, 1)) };
 }
 
-/** The weeks of a month for a calendar grid: 7 columns, Sunday first, blanks as null. */
+/**
+ * The weeks of a month for a calendar grid: always 6 rows of 7 days, Sunday first, so the grid
+ * never changes height. Days of the neighboring months fill the cells around the month.
+ */
 export function buildMonthGrid(ref: MonthRef): GridWeek[] {
   const first = firstOfMonth(ref);
-  const leadingBlanks = parseIsoDate(first).getUTCDay();
-  const daysInMonth = new Date(Date.UTC(ref.year, ref.month, 0)).getUTCDate();
-
-  const cells: (DayCell | null)[] = Array.from({ length: leadingBlanks }, () => null);
-  for (let day = 1; day <= daysInMonth; day++) {
-    cells.push({ date: formatIsoDate(new Date(Date.UTC(ref.year, ref.month - 1, day))), day });
-  }
-  while (cells.length % 7 !== 0) cells.push(null);
-
+  const start = addDays(first, -parseIsoDate(first).getUTCDay());
   const weeks: GridWeek[] = [];
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  for (let w = 0; w < GRID_WEEKS; w++) {
+    weeks.push(
+      Array.from({ length: 7 }, (_, d) => {
+        const date = addDays(start, w * 7 + d);
+        const parsed = parseIsoDate(date);
+        return {
+          date,
+          day: parsed.getUTCDate(),
+          inMonth: parsed.getUTCMonth() + 1 === ref.month && parsed.getUTCFullYear() === ref.year,
+        };
+      }),
+    );
+  }
   return weeks;
 }
-
 /** Groups tasks by their scheduled date. Planting comes first on its day; other tasks keep their order. */
 export function groupTasksByDate(tasks: readonly CalendarTask[]): Map<IsoDate, CalendarTask[]> {
   const grouped = new Map<IsoDate, CalendarTask[]>();
@@ -206,7 +215,7 @@ export function harvestSegments(
   week: GridWeek,
   windows: readonly BarRange[],
 ): (HarvestSegment | null)[] {
-  const covered = week.map((cell) => cell !== null && isHarvestDay(cell.date, windows));
+  const covered = week.map((cell) => isHarvestDay(cell.date, windows));
   return covered.map((isCovered, i) =>
     isCovered ? { startsHere: !covered[i - 1], endsHere: !covered[i + 1] } : null,
   );

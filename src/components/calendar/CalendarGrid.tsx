@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import {
@@ -21,7 +22,7 @@ interface CalendarGridProps {
   onSelectDate: (date: string) => void;
 }
 
-export function CalendarGrid({
+export const CalendarGrid = memo(function CalendarGrid({
   weeks,
   tasksByDate,
   today,
@@ -44,13 +45,13 @@ export function CalendarGrid({
           <View key={weekIndex} style={styles.row}>
             {week.map((cell, index) => (
               <DateCell
-                key={cell?.date ?? `blank-${weekIndex}-${index}`}
+                key={cell.date}
                 cell={cell}
-                indicator={cellIndicator(cell ? (tasksByDate.get(cell.date) ?? []) : [], {
+                indicator={cellIndicator(tasksByDate.get(cell.date) ?? [], {
                   hideHarvestMarkers: segments[index] !== null,
                 })}
-                taskCount={cell ? (tasksByDate.get(cell.date)?.length ?? 0) : 0}
-                isToday={cell?.date === today}
+                taskCount={tasksByDate.get(cell.date)?.length ?? 0}
+                isToday={cell.date === today}
                 harvest={segments[index]}
                 onPress={onSelectDate}
               />
@@ -60,8 +61,9 @@ export function CalendarGrid({
       })}
     </View>
   );
-}
+});
 
+const WEEKDAY_HEIGHT = 30;
 const createStyles = (palette: Palette) =>
   StyleSheet.create({
     container: {
@@ -77,6 +79,7 @@ const createStyles = (palette: Palette) =>
       fontSize: 13,
       fontWeight: '700',
       color: palette.calendarInsideText,
-      paddingVertical: 6,
+      height: WEEKDAY_HEIGHT,
+      lineHeight: WEEKDAY_HEIGHT,
     },
   });

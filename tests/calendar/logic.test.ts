@@ -37,46 +37,71 @@ const task = (overrides: Partial<CalendarTask> = {}): CalendarTask => ({
 });
 
 describe('buildMonthGrid', () => {
-  it('has 7 columns in every row', () => {
-    for (const month of [1, 2, 3, 6, 12]) {
-      for (const week of buildMonthGrid({ year: 2025, month })) expect(week).toHaveLength(7);
+  const inMonth = (ref: { year: number; month: number }) =>
+    buildMonthGrid(ref)
+      .flat()
+      .filter((cell) => cell.inMonth);
+  it('is always 6 rows of 7 days, for 4, 5 and 6 week months', () => {
+    // Feb 2026 is four weeks, Jun 2025 five, Mar 2025 six.
+    for (const [year, month] of [
+      [2026, 2],
+      [2025, 6],
+      [2025, 3],
+      [2024, 2],
+      [2025, 12],
+      [2026, 1],
+    ]) {
+      const weeks = buildMonthGrid({ year, month });
+      expect(weeks).toHaveLength(6);
+      for (const week of weeks) expect(week).toHaveLength(7);
     }
   });
 
-  it('puts the 1st under the right weekday (Sunday first)', () => {
-    // March 1, 2025 is a Saturday, so six blanks come first.
-    const [first] = buildMonthGrid({ year: 2025, month: 3 });
-    expect(first.slice(0, 6)).toEqual([null, null, null, null, null, null]);
-    expect(first[6]).toEqual({ date: '2025-03-01', day: 1 });
-    // June 1, 2025 is a Sunday, so there are no leading blanks.
-    expect(buildMonthGrid({ year: 2025, month: 6 })[0][0]).toEqual({ date: '2025-06-01', day: 1 });
+  it('starts on the Sunday on or before the 1st and runs 42 consecutive days', () => {
+    // March 1, 2025 is a Saturday, so the grid starts Sunday Feb 23.
+    const cells = buildMonthGrid({ year: 2025, month: 3 }).flat();
+    expect(cells[0]).toEqual({ date: '2025-02-23', day: 23, inMonth: false });
+    expect(cells[6]).toEqual({ date: '2025-03-01', day: 1, inMonth: true });
+    expect(cells[41].date).toBe('2025-04-05');
+    // June 1, 2025 is a Sunday: no leading days from May.
+    expect(buildMonthGrid({ year: 2025, month: 6 })[0][0]).toEqual({
+      date: '2025-06-01',
+      day: 1,
+      inMonth: true,
+    });
+    for (let i = 1; i < 42; i++) expect(cells[i].date > cells[i - 1].date).toBe(true);
   });
 
-  it('includes every day once and in order', () => {
-    const days = buildMonthGrid({ year: 2025, month: 3 })
-      .flat()
-      .filter((cell) => cell !== null);
-    expect(days).toHaveLength(31);
+  it('marks exactly the days of the month as in the month', () => {
+    const days = inMonth({ year: 2025, month: 3 });
     expect(days.map((d) => d.day)).toEqual(Array.from({ length: 31 }, (_, i) => i + 1));
     expect(days[30].date).toBe('2025-03-31');
   });
 
   it('handles leap February and non-leap February', () => {
-    const leap = buildMonthGrid({ year: 2024, month: 2 }).flat().filter(Boolean);
+    const leap = inMonth({ year: 2024, month: 2 });
     expect(leap).toHaveLength(29);
-    expect(leap[28]).toEqual({ date: '2024-02-29', day: 29 });
-    expect(buildMonthGrid({ year: 2025, month: 2 }).flat().filter(Boolean)).toHaveLength(28);
-    expect(buildMonthGrid({ year: 1900, month: 2 }).flat().filter(Boolean)).toHaveLength(28);
-    expect(buildMonthGrid({ year: 2000, month: 2 }).flat().filter(Boolean)).toHaveLength(29);
+    expect(leap[28].date).toBe('2024-02-29');
+    expect(inMonth({ year: 2025, month: 2 })).toHaveLength(28);
+    expect(inMonth({ year: 1900, month: 2 })).toHaveLength(28);
+    expect(inMonth({ year: 2000, month: 2 })).toHaveLength(29);
   });
 
-  it('uses 4, 5 or 6 rows as needed', () => {
-    // Feb 2026 starts on a Sunday and has 28 days: exactly four rows, no blanks.
-    const feb2026 = buildMonthGrid({ year: 2026, month: 2 });
-    expect(feb2026).toHaveLength(4);
-    expect(feb2026.flat().every((cell) => cell !== null)).toBe(true);
-    expect(buildMonthGrid({ year: 2025, month: 6 })).toHaveLength(5);
-    expect(buildMonthGrid({ year: 2025, month: 3 })).toHaveLength(6);
+  it('fills a four-week February entirely with neighboring days after the month', () => {
+    // Feb 2026 starts on a Sunday: no leading days, and two full rows of March.
+    const cells = buildMonthGrid({ year: 2026, month: 2 }).flat();
+    expect(cells[0].date).toBe('2026-02-01');
+    expect(cells[28]).toEqual({ date: '2026-03-01', day: 1, inMonth: false });
+    expect(cells[41].date).toBe('2026-03-14');
+  });
+
+  it('crosses December and January with the right dates', () => {
+    const dec = buildMonthGrid({ year: 2025, month: 12 }).flat();
+    expect(dec[0].date).toBe('2025-11-30');
+    expect(dec[41].date).toBe('2026-01-10');
+    const jan = buildMonthGrid({ year: 2026, month: 1 }).flat();
+    expect(jan[0]).toEqual({ date: '2025-12-28', day: 28, inMonth: false });
+    expect(jan.filter((c) => c.inMonth)).toHaveLength(31);
   });
 
   it('rejects an invalid month', () => {
@@ -401,14 +426,14 @@ describe('harvestSegments', () => {
     const two = [win('2025-03-03', '2025-03-04', 'a'), win('2025-03-04', '2025-03-06', 'b')];
     expect(shape(weeks[1], two)).toEqual(['.', '[-', '--', '--', '-]', '.', '.']);
   });
-  it('ends the run at a blank cell outside the month', () => {
-    // Mar 31 is a Monday, so the rest of the last row is blank.
+  it('runs on into days of the next month in the same row', () => {
+    // The last row is Mar 30 to Apr 5, so the run ends at the window's end, not the month's.
     const last = weeks[weeks.length - 1];
-    expect(shape(last, [win('2025-03-30', '2025-04-05')])).toEqual([
+    expect(shape(last, [win('2025-03-30', '2025-04-02')])).toEqual([
       '[-',
+      '--',
+      '--',
       '-]',
-      '.',
-      '.',
       '.',
       '.',
       '.',
@@ -418,8 +443,9 @@ describe('harvestSegments', () => {
     const dec = buildMonthGrid({ year: 2025, month: 12 });
     const jan = buildMonthGrid({ year: 2026, month: 1 });
     const across = [win('2025-12-30', '2026-01-02')];
-    expect(harvestSegments(dec[dec.length - 1], across).filter(Boolean)).toHaveLength(2);
-    expect(harvestSegments(jan[0], across).filter(Boolean)).toHaveLength(2);
+    // Both grids show Dec 28 to Jan 3 in one row, so the window is covered on 4 days of it.
+    expect(harvestSegments(dec[4], across).filter(Boolean)).toHaveLength(4);
+    expect(harvestSegments(jan[0], across).filter(Boolean)).toHaveLength(4);
   });
 });
 

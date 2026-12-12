@@ -119,6 +119,22 @@ describe('CalendarScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/calendar/task/t1');
   });
 
+  it('opens the task list from a day of the next month shown in the grid', async () => {
+    // Every month has 6 rows, so the first cells after this month show the next month's days.
+    const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    const nextIso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-01`;
+    getTasks.mockImplementation(async (month: { year: number; month: number }) =>
+      month.year === next.getFullYear() && month.month === next.getMonth() + 1
+        ? [task({ id: 'n1', title: 'Next month watering', scheduled_date: nextIso })]
+        : [],
+    );
+    await renderCalendar();
+    // The current page holds the first 6 weeks of days: find them by the "<month> <day>," labels.
+    const label = new RegExp(`^${MONTH_ABBR[next.getMonth()]} 1, ${next.getFullYear()}, 1 task$`);
+    const days = await screen.findAllByLabelText(label);
+    await fireEvent.press(days[0]);
+    expect(await screen.findByText('Next month watering')).toBeTruthy();
+  });
   // Day numbers are placed in the grid by weekday. Find a run of days inside one row of this month.
   const weekdayOf = (day: number) => new Date(today.getFullYear(), today.getMonth(), day).getDay();
   const startOfRow = (() => {

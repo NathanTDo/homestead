@@ -22,6 +22,7 @@ import {
   useMonthPages,
   harvestWindowsOn,
   useHarvestWindows,
+  type GridWeek,
   type HarvestWindow,
   type MonthRef,
 } from '@/features/calendar';
@@ -31,6 +32,7 @@ import { type Palette, useThemedStyles } from '@/theme';
 import type { CalendarTask } from '@/types';
 import { todayIso } from '@/utils/dates';
 
+const NO_SELECT = () => {};
 export default function CalendarScreen() {
   const styles = useThemedStyles(createStyles);
   const tabBarSpace = useTabBarSpace();
@@ -80,17 +82,25 @@ export default function CalendarScreen() {
   const previousMonth = shiftMonth(month, -1);
   const nextMonth = shiftMonth(month, 1);
   const today = todayIso();
-  const grid = (ref: MonthRef, tasks: typeof tasksByDate, interactive: boolean) => (
+  // Each grid also shows days of the neighboring months, so its tasks come from the loaded months around it.
+  const { previous: before, current: now, next: after } = pages;
+  const allTasks = useMemo(() => new Map([...before, ...now, ...after]), [before, now, after]);
+  const previousTasks = useMemo(() => new Map([...before, ...now]), [before, now]);
+  const nextTasks = useMemo(() => new Map([...now, ...after]), [now, after]);
+  const previousWeeks = useMemo(() => buildMonthGrid(previousMonth), [month]); // eslint-disable-line react-hooks/exhaustive-deps
+  const currentWeeks = useMemo(() => buildMonthGrid(month), [month]);
+  const nextWeeks = useMemo(() => buildMonthGrid(nextMonth), [month]); // eslint-disable-line react-hooks/exhaustive-deps
+  const grid = (weeks: GridWeek[], tasks: typeof tasksByDate, interactive: boolean) => (
     <CalendarGrid
-      weeks={buildMonthGrid(ref)}
+      weeks={weeks}
       tasksByDate={tasks}
       today={today}
       harvestWindows={harvestWindows}
-      onSelectDate={interactive ? setSelectedDate : () => {}}
+      onSelectDate={interactive ? setSelectedDate : NO_SELECT}
     />
   );
   const selectedWindows = selectedDate ? harvestWindowsOn(selectedDate, harvestWindows) : [];
-  const selectedTasks = selectedDate ? (tasksByDate.get(selectedDate) ?? []) : [];
+  const selectedTasks = selectedDate ? (allTasks.get(selectedDate) ?? []) : [];
 
   function openTask(task: CalendarTask) {
     setSelectedDate(null);
@@ -130,9 +140,9 @@ export default function CalendarScreen() {
           monthIndex={month.year * 12 + month.month}
           onSwipe={(delta) => setMonth((m) => shiftMonth(m, delta))}
 
-          previous={grid(previousMonth, pages.previous, false)}
-          current={grid(month, pages.current, true)}
-          next={grid(nextMonth, pages.next, false)}
+          previous={grid(previousWeeks, previousTasks, false)}
+          current={grid(currentWeeks, allTasks, true)}
+          next={grid(nextWeeks, nextTasks, false)}
         />
       </View>
 
