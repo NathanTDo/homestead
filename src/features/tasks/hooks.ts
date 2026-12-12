@@ -1,12 +1,12 @@
 import { canCompleteTask, sortTasksForDisplay } from '@/constants/taskTypes';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import * as taskRepository from '@/repositories/taskRepository';
-import { todayIso } from '@/utils/dates';
+import { addDays, todayIso } from '@/utils/dates';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { groupProgressByPlant, orderDailyTasks, UPCOMING_TASK_FETCH, UPCOMING_TASK_MAX } from './logic';
 
 /**
- * The next tasks to do, soonest first, up to `limit` (the most the home tab can show). Call
+ * The next tasks to do after today, soonest first, up to `limit` (the most the home tab can show). Call
  * `refresh` to pick up changes without a spinner.
  *
  * `completeTask` and `undoCompleteTask` update the list at once and save in the background. If
@@ -14,11 +14,12 @@ import { groupProgressByPlant, orderDailyTasks, UPCOMING_TASK_FETCH, UPCOMING_TA
  * user. Only that one task is saved. Its crop's schedule and the other tasks are not touched.
  */
 export function useUpcomingTasks(limit = UPCOMING_TASK_MAX) {
+  // From tomorrow: today's tasks are in the Daily Tasks section.
   const today = todayIso();
   // The database orders by date only, so a planting can come after other tasks on its day.
   // Fetch a few more than shown, put planting first, then keep the first `limit`.
   const { data, loading, error, offline, reload, refresh } = useAsyncData(
-    () => taskRepository.getUpcomingTasks(today, Math.max(limit, UPCOMING_TASK_FETCH)),
+    () => taskRepository.getUpcomingTasks(addDays(today, 1), Math.max(limit, UPCOMING_TASK_FETCH)),
     `upcoming:${today}:${limit}`,
   );
   // Tasks completed on this screen, hidden right away, before a fetch drops them from the list.
