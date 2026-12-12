@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import * as taskRepository from '@/repositories/taskRepository';
-import { buildHarvestWindows, groupTasksByDate, type MonthRef } from './logic';
+import { buildHarvestWindows, groupTasksByDate, shiftMonth, type MonthRef } from './logic';
 
 /** Tasks for the displayed month, optionally for one plant, grouped by date. */
 export function useCalendarTasks(month: MonthRef, plantId: string | null) {
@@ -12,6 +12,40 @@ export function useCalendarTasks(month: MonthRef, plantId: string | null) {
   const tasks = useMemo(() => data ?? [], [data]);
   const tasksByDate = useMemo(() => groupTasksByDate(tasks), [tasks]);
   return { tasks, tasksByDate, loading, error, offline, reload, refresh };
+}
+
+type TasksByDate = ReturnType<typeof groupTasksByDate>;
+const NO_TASKS: TasksByDate = new Map();
+
+/**
+ * Tasks for the month before, the current month and the month after, for the page-turn
+ * animation. Loaded months are remembered. A neighbor that becomes the current month keeps
+ * showing its tasks while it reloads, so the calendar does not blank after a swipe.
+ */
+export function useMonthPages(
+  month: MonthRef,
+  plantId: string | null,
+  current: { tasksByDate: TasksByDate; loading: boolean },
+) {
+  const previous = useCalendarTasks(shiftMonth(month, -1), plantId);
+  const next = useCalendarTasks(shiftMonth(month, 1), plantId);
+  const [remembered, setRemembered] = useState<ReadonlyMap<string, TasksByDate>>(new Map());
+  const keyOf = (ref: MonthRef) => `${ref.year}-${ref.month}:${plantId ?? 'all'}`;
+  const pages = [
+    { ref: shiftMonth(month, -1), ...previous },
+    { ref: month, ...current },
+    { ref: shiftMonth(month, 1), ...next },
+  ].map(({ ref, tasksByDate, loading }) => ({ key: keyOf(ref), tasksByDate, loading }));
+  // Updating state while rendering is React's way to derive state from props. It re-renders once.
+  if (pages.some((page) => !page.loading && remembered.get(page.key) !== page.tasksByDate)) {
+    const updated = new Map(remembered);
+    for (const page of pages) if (!page.loading) updated.set(page.key, page.tasksByDate);
+    setRemembered(updated);
+  }
+  const [before, now, after] = pages.map(
+    (page) => (page.loading ? remembered.get(page.key) : page.tasksByDate) ?? NO_TASKS,
+  );
+  return { previous: before, current: now, next: after };
 }
 
 /**
