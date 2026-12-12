@@ -1,4 +1,4 @@
-export { useCalendarTasks, useHarvestWindows, useTask } from './hooks';
+export { useCalendarTasks, useHarvestWindows, useMonthPages, useTask } from './hooks';
 export {
   WEEKDAY_LABELS,
   buildHarvestWindows,

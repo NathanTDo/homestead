@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import CalendarScreen from '../../app/(tabs)/calendar/index';
 import * as plantRepository from '../../src/repositories/plantRepository';
 import * as taskRepository from '../../src/repositories/taskRepository';
@@ -28,6 +29,8 @@ const getTasks = taskRepository.getTasksForMonth as jest.Mock;
 const getHarvestTasks = taskRepository.getHarvestTasks as jest.Mock;
 const searchPlants = plantRepository.searchPlants as jest.Mock;
 
+// The app root provides the gesture root view that the swipeable month needs.
+const renderCalendar = () => render(<CalendarScreen />, { wrapper: GestureHandlerRootView });
 const today = new Date();
 const MONTH_ABBR = [
   'Jan',
@@ -71,19 +74,9 @@ beforeEach(() => {
 });
 
 describe('CalendarScreen', () => {
-  it('shows a loading state, then the empty state when the month has no tasks', async () => {
-    let finish!: (tasks: CalendarTask[]) => void;
-    getTasks.mockReturnValue(new Promise<CalendarTask[]>((resolve) => (finish = resolve)));
-    await render(<CalendarScreen />);
-    expect(screen.getByText('Loading your tasks')).toBeTruthy();
-    expect(screen.queryByText('No activities scheduled this month')).toBeNull();
-    await act(async () => finish([]));
-    expect(await screen.findByText('No activities scheduled this month')).toBeTruthy();
-  });
-
   it('shows the month and every weekday header', async () => {
     getTasks.mockResolvedValue([]);
-    await render(<CalendarScreen />);
+    await renderCalendar();
     const months = [
       'January',
       'February',
@@ -105,10 +98,10 @@ describe('CalendarScreen', () => {
 
   it('loads the tasks once and does not keep refetching (no render loop)', async () => {
     getTasks.mockResolvedValue([task()]);
-    await render(<CalendarScreen />);
+    await renderCalendar();
     await screen.findByLabelText(dayLabel(10, '[1-9]\\d* tasks?'));
-    // The first focus must not trigger a second fetch, and nothing should loop.
-    expect(getTasks.mock.calls.length).toBeLessThanOrEqual(2);
+    // One fetch each for the month and its two neighbors (for the page turn). Nothing should loop.
+    expect(getTasks.mock.calls.length).toBeLessThanOrEqual(3);
   });
 
   it('marks days that have tasks and opens the task list when one is tapped', async () => {
@@ -116,7 +109,7 @@ describe('CalendarScreen', () => {
       task(),
       task({ id: 't2', title: 'Fertilizing', task_type: 'fertilizing' }),
     ]);
-    await render(<CalendarScreen />);
+    await renderCalendar();
     const day = await screen.findByLabelText(dayLabel(10, '[1-9]\\d* tasks?'));
     await fireEvent.press(day);
     expect(await screen.findByText('Watering')).toBeTruthy();
@@ -150,7 +143,7 @@ describe('CalendarScreen', () => {
   it('draws a harvest bar across the days of a harvest window', async () => {
     getTasks.mockResolvedValue([task({ scheduled_date: isoDay(startOfRow + 5) })]);
     getHarvestTasks.mockResolvedValue(harvest(startOfRow, startOfRow + 2));
-    await render(<CalendarScreen />);
+    await renderCalendar();
     const first = startOfRow;
     expect(await screen.findByLabelText(dayLabel(first, 'no tasks, harvest window'))).toBeTruthy();
     expect(screen.getByLabelText(dayLabel(first + 1, 'no tasks, harvest window'))).toBeTruthy();
@@ -162,7 +155,7 @@ describe('CalendarScreen', () => {
   it('starts the bar at the middle of the first day and ends it at the middle of the last', async () => {
     getTasks.mockResolvedValue([]);
     getHarvestTasks.mockResolvedValue(harvest(startOfRow, startOfRow + 2));
-    await render(<CalendarScreen />);
+    await renderCalendar();
     const bars = (await screen.findAllByTestId('harvest-bar')).map((bar) =>
       StyleSheet.flatten(bar.props.style),
     );
@@ -181,7 +174,7 @@ describe('CalendarScreen', () => {
   it('shows a one-day window as a dot', async () => {
     getTasks.mockResolvedValue([]);
     getHarvestTasks.mockResolvedValue(harvest(startOfRow, startOfRow));
-    await render(<CalendarScreen />);
+    await renderCalendar();
     const [bar] = await screen.findAllByTestId('harvest-bar');
     expect(StyleSheet.flatten(bar.props.style)).toMatchObject({ width: 7, height: 7 });
   });
@@ -195,7 +188,7 @@ describe('CalendarScreen', () => {
       }
     getTasks.mockResolvedValue([]);
     getHarvestTasks.mockResolvedValue(harvest(friday, friday + 3));
-    await render(<CalendarScreen />);
+    await renderCalendar();
     const bars = (await screen.findAllByTestId('harvest-bar')).map((bar) =>
       StyleSheet.flatten(bar.props.style),
     );
@@ -211,7 +204,7 @@ describe('CalendarScreen', () => {
   it('opens the day list from a day that only has the bar, and explains the bar', async () => {
     getTasks.mockResolvedValue([]);
     getHarvestTasks.mockResolvedValue(harvest(startOfRow, startOfRow + 2));
-    await render(<CalendarScreen />);
+    await renderCalendar();
     const middle = await screen.findByLabelText(
       dayLabel(startOfRow + 1, 'no tasks, harvest window'),
     );
@@ -233,7 +226,7 @@ describe('CalendarScreen', () => {
       task({ id: 'h1', task_type: 'harvest_start', scheduled_date: isoDay(startOfRow + 1) }),
       task({ id: 'h2', task_type: 'harvest_end', scheduled_date: isoDay(startOfRow + 2) }),
     ]);
-    await render(<CalendarScreen />);
+    await renderCalendar();
     // The maturity day is part of the bar and is still tappable.
     expect(
       await screen.findByLabelText(dayLabel(startOfRow, '1 task, harvest window')),
@@ -243,7 +236,7 @@ describe('CalendarScreen', () => {
   it('leaves out the dot for harvest window begins and ends, but keeps the day tappable', async () => {
     getTasks.mockResolvedValue(harvest(startOfRow, startOfRow + 2));
     getHarvestTasks.mockResolvedValue(harvest(startOfRow, startOfRow + 2));
-    await render(<CalendarScreen />);
+    await renderCalendar();
     const day = await screen.findByLabelText(dayLabel(startOfRow, '1 task, harvest window'));
     expect(day.props.accessibilityState?.disabled ?? day.props.disabled).toBeFalsy();
     await fireEvent.press(day);
@@ -252,19 +245,19 @@ describe('CalendarScreen', () => {
   it('still shows the calendar when the harvest windows fail to load', async () => {
     getTasks.mockResolvedValue([task()]);
     getHarvestTasks.mockRejectedValue(new Error('boom'));
-    await render(<CalendarScreen />);
+    await renderCalendar();
     expect(await screen.findByLabelText(dayLabel(10, '1 task'))).toBeTruthy();
     expect(screen.queryAllByTestId('harvest-bar')).toHaveLength(0);
   });
   it('shows a count when a day has three or more tasks', async () => {
     getTasks.mockResolvedValue([task({ id: 'a' }), task({ id: 'b' }), task({ id: 'c' })]);
-    await render(<CalendarScreen />);
+    await renderCalendar();
     expect(await screen.findByLabelText(dayLabel(10, '3 tasks'))).toBeTruthy();
   });
 
   it('does not make days without tasks tappable', async () => {
     getTasks.mockResolvedValue([task()]);
-    await render(<CalendarScreen />);
+    await renderCalendar();
     await screen.findByLabelText(dayLabel(10, '[1-9]\\d* tasks?'));
     const empty = screen.getByLabelText(dayLabel(11, 'no tasks'));
     expect(empty.props.accessibilityState?.disabled ?? empty.props.disabled).toBeTruthy();
@@ -272,7 +265,7 @@ describe('CalendarScreen', () => {
 
   it('shows an error with a retry button, and recovers when retry works', async () => {
     getTasks.mockRejectedValueOnce(new Error('boom')).mockResolvedValue([task()]);
-    await render(<CalendarScreen />);
+    await renderCalendar();
     expect(await screen.findByText('Could not load your tasks.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByLabelText(dayLabel(10, '[1-9]\\d* tasks?'))).toBeTruthy();
@@ -281,7 +274,7 @@ describe('CalendarScreen', () => {
 
   it('shows the offline message when the device cannot reach the server', async () => {
     getTasks.mockRejectedValue(new TypeError('Network request failed'));
-    await render(<CalendarScreen />);
+    await renderCalendar();
     expect(
       await screen.findByText('You appear to be offline. Check your connection and try again.'),
     ).toBeTruthy();
@@ -289,12 +282,12 @@ describe('CalendarScreen', () => {
 
   it('moves to the next month and asks for that month’s tasks', async () => {
     getTasks.mockResolvedValue([]);
-    await render(<CalendarScreen />);
-    await screen.findByText('No activities scheduled this month');
+    await renderCalendar();
     await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
-    await screen.findByText('No activities scheduled this month');
-    const asked = getTasks.mock.calls.map(([month]) => `${month.year}-${month.month}`);
     const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-    expect(asked).toContain(`${next.getFullYear()}-${next.getMonth() + 1}`);
+    await waitFor(() => {
+      const asked = getTasks.mock.calls.map(([month]) => `${month.year}-${month.month}`);
+      expect(asked).toContain(`${next.getFullYear()}-${next.getMonth() + 1}`);
+    });
   });
 });

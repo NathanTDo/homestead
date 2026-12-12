@@ -6,11 +6,12 @@ import {
   CalendarGrid,
   CalendarHeader,
   PlantFilter,
+  SwipeableMonth,
   TaskListSheet,
   type PlantFilterOption,
 } from '@/components/calendar';
 import { useTabBarSpace } from '@/components/navigation';
-import { EmptyState, ErrorState, LoadingState } from '@/components/common';
+import { ErrorState } from '@/components/common';
 import { Text, View } from '@/components/Themed';
 import {
   buildMonthGrid,
@@ -18,6 +19,7 @@ import {
   monthLabel,
   shiftMonth,
   useCalendarTasks,
+  useMonthPages,
   harvestWindowsOn,
   useHarvestWindows,
   type HarvestWindow,
@@ -61,6 +63,7 @@ export default function CalendarScreen() {
     activePlantId,
   );
 
+  const pages = useMonthPages(month, activePlantId, { tasksByDate, loading });
   const { windows: harvestWindows, refresh: refreshHarvest } = useHarvestWindows(activePlantId);
   // Coming back from a task screen: pick up changes such as a completed task, without a spinner.
   const hasFocusedOnce = useRef(false);
@@ -74,7 +77,18 @@ export default function CalendarScreen() {
     }, [refresh, refreshHarvest]),
   );
 
-  const weeks = useMemo(() => buildMonthGrid(month), [month]);
+  const previousMonth = shiftMonth(month, -1);
+  const nextMonth = shiftMonth(month, 1);
+  const today = todayIso();
+  const grid = (ref: MonthRef, tasks: typeof tasksByDate, interactive: boolean) => (
+    <CalendarGrid
+      weeks={buildMonthGrid(ref)}
+      tasksByDate={tasks}
+      today={today}
+      harvestWindows={harvestWindows}
+      onSelectDate={interactive ? setSelectedDate : () => {}}
+    />
+  );
   const selectedWindows = selectedDate ? harvestWindowsOn(selectedDate, harvestWindows) : [];
   const selectedTasks = selectedDate ? (tasksByDate.get(selectedDate) ?? []) : [];
 
@@ -112,33 +126,22 @@ export default function CalendarScreen() {
           onPrevious={() => setMonth((m) => shiftMonth(m, -1))}
           onNext={() => setMonth((m) => shiftMonth(m, 1))}
         />
-        <CalendarGrid
-          weeks={weeks}
-          tasksByDate={tasksByDate}
-          today={todayIso()}
-          harvestWindows={harvestWindows}
-          onSelectDate={setSelectedDate}
+        <SwipeableMonth
+          monthIndex={month.year * 12 + month.month}
+          onSwipe={(delta) => setMonth((m) => shiftMonth(m, delta))}
+
+          previous={grid(previousMonth, pages.previous, false)}
+          current={grid(month, pages.current, true)}
+          next={grid(nextMonth, pages.next, false)}
         />
       </View>
 
-      {loading ? (
-        <LoadingState fullScreen={false} message="Loading your tasks" />
-      ) : error ? (
+      {error ? (
         <ErrorState
           fullScreen={false}
           message="Could not load your tasks."
           offline={offline}
           onRetry={reload}
-        />
-      ) : tasksByDate.size === 0 ? (
-        <EmptyState
-          icon="calendar-outline"
-          message="No activities scheduled this month"
-          hint={
-            filterOptions.length === 0
-              ? 'Set up a schedule for one of your crops to see its tasks here.'
-              : undefined
-          }
         />
       ) : null}
 
