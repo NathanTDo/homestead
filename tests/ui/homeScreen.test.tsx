@@ -300,10 +300,10 @@ describe('HomeScreen task overview', () => {
     expect(screen.getByText('Tomorrow')).toBeTruthy();
     expect(screen.getByText('Mar 5')).toBeTruthy();
   });
-  it('asks only for tasks from tomorrow onward (today is in Daily Tasks)', async () => {
+  it('asks only for tasks from today onward', async () => {
     await renderHome();
     await screen.findByText('No upcoming tasks');
-    expect(getUpcomingTasks).toHaveBeenCalledWith(iso(1), 50);
+    expect(getUpcomingTasks).toHaveBeenCalledWith(iso(0), 50);
   });
   it('sits below the plants section and puts each task on its own tile', async () => {
     mockCrops = [crop(CATALOG[0])];
