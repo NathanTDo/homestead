@@ -24,7 +24,7 @@ The card uses `palette.card` for its background, the same as the calendar, so it
 
 - **Plants:** `crops` (planned and active, in the order they were added) are matched to catalog plants by `plant_id`. A crop with no catalog plant is skipped.
 - **Preview:** `plants.slice(0, 3)` when collapsed, all plants when expanded. The toggle button exists only when there are more than 3 plants. Its text is `Show more (<count of hidden plants>)` or `Show less`, and `accessibilityState.expanded` is set.
-- **Navigation:** "View all" and "Browse plants" push `/plants`. A row pushes `/plants/<slug>`.
+- **Navigation:** "View all" and "Browse plants" push `/plants`. A row pushes `/plant/<slug>`, the plant details in the Home tab stack (`app/(tabs)/(home)`), so swiping back returns to Home.
 - **States:** the card is replaced by `LoadingState` or `ErrorState` (both inline, not full screen) while the catalog loads or fails. The farm's crops are already loaded by `FarmProvider` before the tabs render. An empty farm shows a short message and a "Browse plants" link inside the card. It does not use `EmptyState`, whose light colors would not be readable on the light card.
 - **Progress bar:** `progress={0}` for every plant. The bar is the only part built for feature 4.
 

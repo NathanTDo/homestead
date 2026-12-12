@@ -152,7 +152,7 @@ export default function HomeScreen() {
             plants={sortedFarmPlants}
             sort={{ mode: plantSort.mode, onChange: plantSort.setMode }}
             progressByPlant={progressByPlant}
-            onPressPlant={(plant) => router.push(`/plants/${plant.slug}`)}
+            onPressPlant={(plant) => router.push(`/plant/${plant.slug}`)}
             onViewAll={() => router.push('/plants')}
           />
         )}

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { OFFLINE_MESSAGE, SNACKBAR_DURATION_MS } from '../../src/components/common';
-import HomeScreen from '../../app/(tabs)/index';
+import HomeScreen from '../../app/(tabs)/(home)/index';
 import * as plantRepository from '../../src/repositories/plantRepository';
 import * as taskRepository from '../../src/repositories/taskRepository';
 import * as streakRepository from '../../src/repositories/streakRepository';
@@ -219,7 +219,7 @@ describe('HomeScreen plant overview', () => {
     mockCrops = [crop(CATALOG[1])];
     await renderHome();
     await fireEvent.press(await screen.findByRole('button', { name: 'Kale' }));
-    expect(mockPush).toHaveBeenCalledWith('/plants/kale');
+    expect(mockPush).toHaveBeenCalledWith('/plant/kale');
     await fireEvent.press(screen.getByRole('button', { name: 'View all' }));
     expect(mockPush).toHaveBeenCalledWith('/plants');
   });
