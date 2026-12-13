@@ -163,7 +163,7 @@ describe('calendar colors', () => {
     expect(style(await screen.findByRole('header', { name: 'March 2026' })).color).toBe(
       lightPalette.calendarFrameText,
     );
-    const day = screen.getByText('11');
+    const day = screen.getAllByText('11')[0];
     expect(style(day).color).toBe(lightPalette.calendarInsideText);
     expect(lightPalette.calendarInside).toBe('#F3F5E9');
   });

@@ -1,5 +1,6 @@
 export { useCalendarTasks, useHarvestWindows, useMonthPages, useTask } from './hooks';
 export {
+  GRID_WEEKS,
   WEEKDAY_LABELS,
   buildHarvestWindows,
   buildMonthGrid,

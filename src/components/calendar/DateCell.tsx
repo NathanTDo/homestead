@@ -5,9 +5,10 @@ import { HARVEST_BAR_COLOR } from '@/constants/taskTypes';
 import type { CellIndicator, DayCell, HarvestSegment } from '@/features/calendar';
 import { formatDate } from '@/utils/dates';
 
+/** Fixed, so no row or month ever changes height. */
+export const CELL_HEIGHT = 66;
 interface DateCellProps {
-  /** null renders a blank cell outside the month. */
-  cell: DayCell | null;
+  cell: DayCell;
   indicator: CellIndicator;
   /** How many tasks are on this day. */
   taskCount: number;
@@ -20,7 +21,6 @@ interface DateCellProps {
 /** One day of the month with its activity dots or count badge. */
 export function DateCell({ cell, indicator, taskCount, isToday, harvest, onPress }: DateCellProps) {
   const styles = useThemedStyles(createStyles);
-  if (!cell) return <View style={styles.cell} />;
 
   // A day with only the harvest bar still opens the day's list, which explains the bar.
   const hasTasks = taskCount > 0 || harvest !== null;
@@ -37,7 +37,11 @@ export function DateCell({ cell, indicator, taskCount, isToday, harvest, onPress
       style={styles.cell}
     >
       <View style={[styles.day, isToday && styles.today]}>
-        <Text style={[styles.dayText, isToday && styles.todayText]}>{cell.day}</Text>
+        <Text
+          style={[styles.dayText, isToday && styles.todayText, !cell.inMonth && styles.outside]}
+        >
+          {cell.day}
+        </Text>
       </View>
       <View
         style={[styles.indicator, indicator.kind !== 'none' && indicator.allDone && styles.done]}
@@ -77,7 +81,7 @@ export function DateCell({ cell, indicator, taskCount, isToday, harvest, onPress
 
 const createStyles = (palette: Palette) =>
   StyleSheet.create({
-    cell: { flex: 1, minHeight: 66, alignItems: 'center', paddingTop: 4 },
+    cell: { flex: 1, height: CELL_HEIGHT, overflow: 'hidden', alignItems: 'center', paddingTop: 4 },
     day: {
       width: 30,
       height: 30,
@@ -85,6 +89,7 @@ const createStyles = (palette: Palette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    outside: { opacity: 0.4 },
     today: { backgroundColor: palette.surface },
     dayText: { fontSize: 15, color: palette.calendarInsideText },
     todayText: { color: palette.onSurface, fontWeight: 'bold' },
