@@ -144,6 +144,8 @@ export default function CalendarScreen() {
           current={grid(currentWeeks, allTasks, true)}
           next={grid(nextWeeks, nextTasks, false)}
         />
+        {/* Drawn over the grid, so the frame's rounded inner edge also covers the grid's corners. */}
+        <View pointerEvents="none" style={styles.frameOverlay} />
       </View>
 
       {error ? (
@@ -178,6 +180,12 @@ const createStyles = (palette: Palette) =>
       borderWidth: 1,
       borderColor: palette.calendarFrameBorder,
       backgroundColor: palette.calendarFrame,
+    },
+    frameOverlay: {
+      ...StyleSheet.absoluteFill,
+      borderWidth: 8,
+      borderRadius: 24,
+      borderColor: palette.calendarFrame,
     },
     filter: { paddingHorizontal: 16, paddingTop: 4 },
     status: { marginTop: 16, paddingHorizontal: 24, gap: 12 },
