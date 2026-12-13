@@ -69,7 +69,6 @@ const createStyles = (palette: Palette) =>
     container: {
       paddingHorizontal: 8,
       paddingVertical: 12,
-      borderRadius: 20,
       backgroundColor: palette.calendarInside,
     },
     row: { flexDirection: 'row' },
