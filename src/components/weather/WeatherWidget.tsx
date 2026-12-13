@@ -91,6 +91,7 @@ const createStyles = (palette: Palette) =>
       borderColor: palette.border,
       padding: 14,
       minHeight: 180,
+      marginTop: 16,
       justifyContent: 'center',
     },
     place: { fontSize: 20, fontWeight: '700' },

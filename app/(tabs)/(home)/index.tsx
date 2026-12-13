@@ -125,17 +125,22 @@ export default function HomeScreen() {
             <Ionicons name="settings-outline" size={26} color={palette.text} />
           </Pressable>
         </View>
-        {streak.loading ? (
-          <LoadingState fullScreen={false} message="Loading your streak" />
-        ) : streak.error || !streak.data ? (
+        {daily.loading ? (
+          <LoadingState fullScreen={false} message="Loading today's tasks" />
+        ) : daily.error ? (
           <ErrorState
             fullScreen={false}
-            message="Could not load your streak."
-            offline={streak.offline}
-            onRetry={streak.reload}
+            message="Could not load today's tasks."
+            offline={daily.offline}
+            onRetry={daily.reload}
           />
         ) : (
-          <WeeklyStreak streak={streak.data} />
+          <DailyTasks
+            tasks={daily.tasks}
+            today={daily.today}
+            onPressTask={setOpenTask}
+            onCompleteTask={handleCompleteDaily}
+          />
         )}
         <WeatherWidget location={location} />
         {loading ? (
@@ -156,22 +161,17 @@ export default function HomeScreen() {
             onViewAll={() => router.push('/plants')}
           />
         )}
-        {daily.loading ? (
-          <LoadingState fullScreen={false} message="Loading today's tasks" />
-        ) : daily.error ? (
+        {streak.loading ? (
+          <LoadingState fullScreen={false} message="Loading your streak" />
+        ) : streak.error || !streak.data ? (
           <ErrorState
             fullScreen={false}
-            message="Could not load today's tasks."
-            offline={daily.offline}
-            onRetry={daily.reload}
+            message="Could not load your streak."
+            offline={streak.offline}
+            onRetry={streak.reload}
           />
         ) : (
-          <DailyTasks
-            tasks={daily.tasks}
-            today={daily.today}
-            onPressTask={setOpenTask}
-            onCompleteTask={handleCompleteDaily}
-          />
+          <WeeklyStreak streak={streak.data} />
         )}
         {upcoming.loading ? (
           <LoadingState fullScreen={false} message="Loading your tasks" />
