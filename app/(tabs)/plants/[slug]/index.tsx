@@ -1,7 +1,8 @@
-import { Stack, useLocalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
 import { useTabBarSpace } from '@/components/navigation';
+import { useScreenPadding } from '@/hooks/useScreenPadding';
 import { Button, EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { PlantImage } from '@/components/plants';
 import { Text, View } from '@/components/Themed';
@@ -14,6 +15,7 @@ import { type Palette, useThemedStyles } from '@/theme';
 export default function PlantDetailsScreen() {
   const styles = useThemedStyles(createStyles);
   const tabBarSpace = useTabBarSpace();
+  const padding = useScreenPadding();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   // Opened from Home (/plant/<slug>) or the Plants tab: the next screen stays in the same stack.
@@ -31,10 +33,7 @@ export default function PlantDetailsScreen() {
   }
   if (!plant) {
     return (
-      <>
-        <Stack.Screen options={{ title: 'Not found' }} />
-        <EmptyState fullScreen icon="help-circle-outline" message="That plant could not be found" />
-      </>
+      <EmptyState fullScreen icon="help-circle-outline" message="That plant could not be found" />
     );
   }
 
@@ -62,8 +61,7 @@ export default function PlantDetailsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}>
-      <Stack.Screen options={{ title: plant.name }} />
+    <ScrollView contentContainerStyle={[padding, { paddingBottom: tabBarSpace }]}>
       <View style={styles.image}>
         <PlantImage plant={plant} size={200} />
       </View>
@@ -126,7 +124,6 @@ const createStyles = (palette: Palette) =>
   StyleSheet.create({
     center: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
     message: { textAlign: 'center', opacity: 0.7 },
-    content: { padding: 24 },
     image: { alignItems: 'center', marginBottom: 20 },
     name: { fontSize: 28, fontWeight: 'bold', marginBottom: 8 },
     description: { fontSize: 16, lineHeight: 22, opacity: 0.85 },
