@@ -126,6 +126,7 @@ export function SwipeableMonth({
 }
 
 const styles = StyleSheet.create({
-  viewport: { overflow: 'hidden' },
+  // Rounds the grid's top corners, also while months slide.
+  viewport: { overflow: 'hidden', borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   side: { position: 'absolute', top: 0 },
 });
