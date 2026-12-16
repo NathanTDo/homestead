@@ -10,5 +10,6 @@ export {
   orderDailyTasks,
   describeTaskDate,
   groupProgressByPlant,
+  isHarvestSoon,
 } from './logic';
 export type { ProgressTask, TaskProgress } from './logic';

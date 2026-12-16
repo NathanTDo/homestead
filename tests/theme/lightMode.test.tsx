@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StyleSheet } from 'react-native';
 import SettingsScreen from '../../app/(tabs)/settings';
-import { PlantOverview, TaskOverview } from '../../src/components/home';
+import { DailyTasks, GardenPreview } from '../../src/components/home';
 import { WeatherWidget } from '../../src/components/weather';
 import { FloatingTabBar } from '../../src/components/navigation';
 import { Text } from '../../src/components/Themed';
@@ -53,46 +53,47 @@ describe('light mode', () => {
     expect(style(await screen.findByTestId('t')).color).toBe(darkPalette.text);
   });
 
-  it('makes a home section all label green, with each plant on a cream tile', async () => {
-    const ui = <PlantOverview plants={[plant]} onPressPlant={() => {}} onViewAll={() => {}} />;
-    await renderIn('light', ui);
-    const title = await screen.findByRole('header', { name: 'Your Plants' });
-    expect(style(title).color).toBe(lightPalette.sectionLabelText);
-    expect(style(screen.getByTestId('Your Plants-label').parent!).backgroundColor).toBe('#163D2B');
-    expect(style(screen.getByTestId('Your Plants-body')).backgroundColor).toBe('#163D2B');
-    // The plant's tile is cream, with dark text on it.
-    expect(style(screen.getByRole('button', { name: 'Kale' })).backgroundColor).toBe('#F3F5E9');
-    expect(style(screen.getByText('Kale')).color).toBe(lightPalette.sectionItemText);
-    expect(style(screen.getByText('View all')).color).toBe(lightPalette.sectionLabelText);
-  });
-
-  it('gives the Upcoming Tasks section the same green background, with light text when empty', async () => {
+  it('makes the garden card green, with each plant on a cream tile', async () => {
     const ui = (
-      <TaskOverview
-        tasks={[]}
+      <GardenPreview
+        plants={[plant]}
         today="2026-03-10"
-        onPressTask={() => {}}
-        onCompleteTask={() => {}}
-        onSeeCalendar={() => {}}
+        onPressPlant={() => {}}
+        onViewAll={() => {}}
       />
     );
     await renderIn('light', ui);
-    await screen.findByRole('header', { name: 'Upcoming Tasks' });
-    expect(style(screen.getByTestId('Upcoming Tasks-label').parent!).backgroundColor).toBe(
-      '#163D2B',
+    const title = await screen.findByRole('header', { name: 'Your Garden' });
+    expect(style(title).color).toBe(lightPalette.sectionBodyText);
+    expect(style(title.parent!).backgroundColor).toBeUndefined();
+    expect(style(title.parent!.parent!).backgroundColor).toBe('#163D2B');
+    // The plant's tile is cream, with dark text on it.
+    expect(style(screen.getByRole('button', { name: 'Kale' })).backgroundColor).toBe('#F3F5E9');
+    expect(style(screen.getByText('Kale')).color).toBe(lightPalette.sectionItemText);
+  });
+
+  it('gives the daily tasks card the same green, with light text when empty', async () => {
+    const ui = (
+      <DailyTasks tasks={[]} today="2026-03-10" onPressTask={() => {}} onCompleteTask={() => {}} />
     );
-    expect(style(screen.getByTestId('Upcoming Tasks-body')).backgroundColor).toBe('#163D2B');
-    expect(style(screen.getByText('No upcoming tasks')).color).toBe(lightPalette.sectionBodyText);
+    await renderIn('light', ui);
+    const title = await screen.findByRole('header', { name: "You're all caught up!" });
+    expect(style(title.parent!.parent!.parent!).backgroundColor).toBe('#163D2B');
+    expect(style(title).color).toBe(lightPalette.sectionBodyText);
   });
 
   it('keeps one cream card in dark mode', async () => {
-    const ui = <PlantOverview plants={[plant]} onPressPlant={() => {}} onViewAll={() => {}} />;
-    await renderIn('dark', ui);
-    await screen.findByRole('header', { name: 'Your Plants' });
-    expect(style(screen.getByTestId('Your Plants-label').parent!).backgroundColor).toBe(
-      darkPalette.card,
+    const ui = (
+      <GardenPreview
+        plants={[plant]}
+        today="2026-03-10"
+        onPressPlant={() => {}}
+        onViewAll={() => {}}
+      />
     );
-    expect(style(screen.getByTestId('Your Plants-body')).backgroundColor).toBe(darkPalette.card);
+    await renderIn('dark', ui);
+    const title = await screen.findByRole('header', { name: 'Your Garden' });
+    expect(style(title.parent!.parent!).backgroundColor).toBe(darkPalette.card);
   });
 
   it('gives panels the light panel color, so their normal text stays readable', async () => {

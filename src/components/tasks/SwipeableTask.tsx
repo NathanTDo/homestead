@@ -2,7 +2,7 @@ import { Text, View } from '@/components/Themed';
 import { createSectionBodyStyles } from '@/components/home/SectionCard';
 import { TASK_TYPE_ICONS, canCompleteTask, getTaskColor } from '@/constants/taskTypes';
 import { describeTaskDate } from '@/features/tasks/logic';
-import { useThemedStyles, type Palette } from '@/theme';
+import { usePalette, useThemedStyles, type Palette } from '@/theme';
 import type { CalendarTask } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useRef } from 'react';
@@ -45,6 +45,7 @@ interface SwipeableTaskProps {
 export function SwipeableTask({ task, today, onComplete, onPress }: SwipeableTaskProps) {
   const body = useThemedStyles(createSectionBodyStyles);
   const styles = useThemedStyles(createStyles);
+  const palette = usePalette();
   // A swipe can report "open" more than once, but the task must be completed only once.
   const completed = useRef(false);
 
@@ -85,6 +86,17 @@ export function SwipeableTask({ task, today, onComplete, onPress }: SwipeableTas
         </Text>
       </View>
       <Text style={[styles.date, body.itemText]}>{date}</Text>
+      {done ? (
+        <Ionicons name="checkmark-circle" size={28} color={COMPLETE_GREEN} />
+      ) : completable ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Complete ${task.title}`}
+          hitSlop={8}
+          onPress={complete}
+          style={[styles.circle, { borderColor: palette.sectionItemText }]}
+        />
+      ) : null}
     </Pressable>
   );
 
@@ -170,4 +182,5 @@ const createStyles = (palette: Palette) =>
     name: { fontSize: 16, fontWeight: '500' },
     plant: { fontSize: 13, marginTop: 2 },
     date: { fontSize: 14, fontWeight: '600' },
+    circle: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, opacity: 0.6 },
   });

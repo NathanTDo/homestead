@@ -1,73 +1,47 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/components/navigation';
 import { ErrorState, LoadingState, Snackbar } from '@/components/common';
-import { DailyTasks, PlantOverview, TaskOverview, WeeklyStreak } from '@/components/home';
+import {
+  PlantCatalogBanner,
+  DailyTasks,
+  GardenPreview,
+  HomeHeader,
+  WeeklyStreak,
+} from '@/components/home';
 import { TaskPopupModal } from '@/components/tasks';
-import { Text, View } from '@/components/Themed';
 import { WeatherWidget } from '@/components/weather';
-import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import { useFarm } from '@/features/farm';
 import { usePlantSortMode, usePlants, useSortContext, useSortedPlants } from '@/features/plants';
 import { useWeeklyStreak } from '@/features/streak';
-import { usePlantProgress, useTodaysTasks, useUpcomingTasks } from '@/features/tasks';
+import { usePlantProgress, useTodaysTasks } from '@/features/tasks';
 import type { CalendarTask, Plant } from '@/types';
 
 interface TaskNotice {
   /** Changes with each notice, so the timer of a new notice starts over. */
   id: string;
   message: string;
-  /** The task the "Undo" button puts back. No button without it. */
-  undoTaskId?: string;
 }
 
 export default function HomeScreen() {
-  const palette = usePalette();
-  const styles = useThemedStyles(createStyles);
   const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { farm, crops } = useFarm();
   const { allPlants, loading, error, offline, reload } = usePlants('');
-  const upcoming = useUpcomingTasks();
-  const { refresh: refreshTasks, completeTask, undoCompleteTask } = upcoming;
   const daily = useTodaysTasks();
   const refreshDaily = daily.refresh;
   const { progressByPlant, refresh: refreshProgress } = usePlantProgress();
   const streak = useWeeklyStreak();
   const refreshStreak = streak.refresh;
-  // The notice at the bottom: "Task completed" with Undo, or a message when saving failed.
+  // The notice at the bottom, shown when saving a task failed.
   const [notice, setNotice] = useState<TaskNotice | null>(null);
   const clearNotice = useCallback(() => setNotice(null), []);
 
-  async function handleComplete(task: CalendarTask) {
-    const id = task.id;
-    setNotice({ id: `done:${id}`, message: 'Task completed', undoTaskId: id });
-    if (await completeTask(id)) {
-      refreshDaily();
-      refreshProgress();
-      refreshStreak();
-    } else {
-      setNotice({ id: `fail:${id}`, message: 'Could not complete the task. Try again.' });
-    }
-  }
-
-  async function handleUndo(taskId: string) {
-    setNotice(null);
-    if (await undoCompleteTask(taskId)) {
-      refreshDaily();
-      refreshProgress();
-      refreshStreak();
-    } else {
-      setNotice({ id: `undo-fail:${taskId}`, message: 'Could not undo. The task is still done.' });
-    }
-  }
   async function handleCompleteDaily(task: CalendarTask) {
     if (await daily.completeTask(task.id)) {
-      refreshTasks();
       refreshProgress();
       refreshStreak();
     } else {
@@ -83,13 +57,12 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       if (hasFocusedOnce.current) {
-        refreshTasks();
         refreshDaily();
         refreshProgress();
         refreshStreak();
       }
       hasFocusedOnce.current = true;
-    }, [refreshTasks, refreshDaily, refreshProgress, refreshStreak]),
+    }, [refreshDaily, refreshProgress, refreshStreak]),
   );
 
   const location = (farm.location ?? '').trim() || null;
@@ -111,20 +84,7 @@ export default function HomeScreen() {
         style={{ paddingTop: insets.top }}
         contentContainerStyle={[styles.container, { paddingBottom: tabBarSpace }]}
       >
-        <View style={styles.titleRow}>
-          <Text accessibilityRole="header" style={styles.title}>
-            Home
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Settings"
-            hitSlop={12}
-            onPress={() => router.navigate('/settings')}
-            style={styles.cog}
-          >
-            <Ionicons name="settings-outline" size={26} color={palette.text} />
-          </Pressable>
-        </View>
+        <HomeHeader onPressSettings={() => router.navigate('/settings')} />
         {daily.loading ? (
           <LoadingState fullScreen={false} message="Loading today's tasks" />
         ) : daily.error ? (
@@ -153,10 +113,10 @@ export default function HomeScreen() {
             onRetry={reload}
           />
         ) : (
-          <PlantOverview
+          <GardenPreview
             plants={sortedFarmPlants}
-            sort={{ mode: plantSort.mode, onChange: plantSort.setMode }}
             progressByPlant={progressByPlant}
+            today={daily.today}
             onPressPlant={(plant) => router.push(`/plant/${plant.slug}`)}
             onViewAll={() => router.push('/plants')}
           />
@@ -173,34 +133,12 @@ export default function HomeScreen() {
         ) : (
           <WeeklyStreak streak={streak.data} />
         )}
-        {upcoming.loading ? (
-          <LoadingState fullScreen={false} message="Loading your tasks" />
-        ) : upcoming.error ? (
-          <ErrorState
-            fullScreen={false}
-            message="Could not load your tasks."
-            offline={upcoming.offline}
-            onRetry={upcoming.reload}
-          />
-        ) : (
-          <TaskOverview
-            tasks={upcoming.tasks}
-            today={upcoming.today}
-            onPressTask={setOpenTask}
-            onCompleteTask={handleComplete}
-            onSeeCalendar={() => router.push('/calendar')}
-          />
-        )}
+        <PlantCatalogBanner onPress={() => router.push('/plants')} />
       </ScrollView>
       {notice ? (
         <Snackbar
           key={notice.id}
           message={notice.message}
-          action={
-            notice.undoTaskId
-              ? { label: 'Undo', onPress: () => handleUndo(notice.undoTaskId!) }
-              : undefined
-          }
           onDismiss={clearNotice}
           bottomOffset={tabBarSpace}
         />
@@ -211,7 +149,6 @@ export default function HomeScreen() {
         onClose={() => setOpenTask(null)}
         onChanged={(saved) => {
           setOpenTask(saved);
-          refreshTasks();
           refreshDaily();
           refreshProgress();
           refreshStreak();
@@ -221,10 +158,6 @@ export default function HomeScreen() {
   );
 }
 
-const createStyles = (palette: Palette) =>
-  StyleSheet.create({
-    container: { paddingBottom: 24, paddingHorizontal: 16 },
-    titleRow: { justifyContent: 'center', marginVertical: 12 },
-    title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center' },
-    cog: { position: 'absolute', right: 0 },
-  });
+const styles = StyleSheet.create({
+  container: { paddingBottom: 24, paddingHorizontal: 16 },
+});

@@ -11,6 +11,7 @@ import { Button, ErrorState, LoadingState } from '@/components/common';
 import { View } from '@/components/Themed';
 import {
   AppThemeProvider,
+  FONT_ASSETS,
   type Palette,
   type ThemeMode,
   usePalette,
@@ -30,6 +31,7 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    ...FONT_ASSETS,
   });
 
   // Expo Router uses Error Boundaries to catch errors in the navigation tree.
