@@ -86,9 +86,8 @@ describe('HomeScreen daily tasks', () => {
   });
   it('shows the empty state', async () => {
     await renderHome();
-    expect(
-      await screen.findByText("You're all caught up! No tasks scheduled for today."),
-    ).toBeTruthy();
+    expect(await screen.findByText("You're all caught up!")).toBeTruthy();
+    expect(screen.getByText('No tasks scheduled for today.')).toBeTruthy();
   });
   it('shows an error with retry', async () => {
     repo.getTasksForDay.mockRejectedValueOnce(new Error('boom'));
@@ -98,7 +97,7 @@ describe('HomeScreen daily tasks', () => {
   it('shows tasks with plant and the progress of done ones, done last', async () => {
     repo.getTasksForDay.mockResolvedValue([task('a', { completed_at: DONE }), task('b')]);
     await renderHome();
-    expect(await screen.findByText('Daily Tasks')).toBeTruthy();
+    expect(await screen.findByText("Today's Tasks")).toBeTruthy();
     expect(screen.getByLabelText('Daily task progress').props.accessibilityValue.text).toBe(
       '1 of 2 tasks completed',
     );

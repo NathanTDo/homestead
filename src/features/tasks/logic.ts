@@ -42,6 +42,8 @@ export interface TaskProgress {
   percent: number;
   /** The milestone this stage leads to, or null when there is none left. */
   milestone: TaskType | null;
+  /** "YYYY-MM-DD" of that milestone. Absent when there is none. */
+  milestoneDate?: IsoDate | null;
   /** True when the plant has milestones but all of them are behind it. */
   finished: boolean;
 }
@@ -88,8 +90,23 @@ export function calculateProgress(tasks: readonly ProgressTask[], today: IsoDate
     total: stage.length,
     percent: stage.length === 0 ? 0 : Math.round((completed / stage.length) * 100),
     milestone: next.task_type,
+    milestoneDate: next.scheduled_date,
     finished: false,
   };
+}
+
+/** Days before the harvest window opens that a plant counts as "harvest soon". */
+export const HARVEST_SOON_DAYS = 7;
+
+/** True when the harvest window opens within a week, or is open and not yet over. */
+export function isHarvestSoon(progress: TaskProgress | undefined, today: IsoDate): boolean {
+  if (!progress) return false;
+  if (progress.milestone === 'harvest_end') return true;
+  return (
+    progress.milestone === 'harvest_start' &&
+    !!progress.milestoneDate &&
+    progress.milestoneDate <= addDays(today, HARVEST_SOON_DAYS)
+  );
 }
 
 /** Progress for each plant, from tasks that each name their plant. Plants without tasks are absent. */

@@ -5,7 +5,7 @@ import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import { describeWeatherCode, useLocalWeather } from '@/features/weather';
 import { OFFLINE_MESSAGE } from '@/components/common';
 
-/** A full-width box with the farm location's name, current temperature, today's high and low, and a 7-day outlook. */
+/** A full-width card with the farm location's name, current temperature, today's high and low, and a 7-day outlook. */
 export function WeatherWidget({ location }: { location: string | null }) {
   const styles = useThemedStyles(createStyles);
   return (
@@ -43,18 +43,24 @@ function Forecast({ location }: { location: string }) {
     <>
       <View style={styles.summary}>
         <View style={styles.summaryLeft}>
-          <Text style={styles.place} numberOfLines={1}>
-            {data.placeName}
-          </Text>
+          <View style={styles.placeRow}>
+            <Text style={styles.place} numberOfLines={1}>
+              {data.placeName}
+            </Text>
+            <Ionicons name="location-outline" size={16} color={palette.text} />
+          </View>
           <Text style={styles.temperature}>{Math.round(data.temperatureF)}°</Text>
-        </View>
-        <View style={styles.summaryRight}>
-          <Ionicons name={icon} size={32} color={palette.text} accessibilityLabel={label} />
           <Text style={styles.condition}>{label}</Text>
           <Text style={styles.highLow}>
             H: {Math.round(data.highF)}° L: {Math.round(data.lowF)}°
           </Text>
         </View>
+        <Ionicons
+          name={icon}
+          size={72}
+          color={iconColor(icon, palette.text)}
+          accessibilityLabel={label}
+        />
       </View>
       <View style={styles.week}>
         {data.days.map((day) => {
@@ -62,7 +68,7 @@ function Forecast({ location }: { location: string }) {
           return (
             <View key={day.date} style={styles.day} accessibilityLabel={`${day.date} ${d.label}`}>
               <Text style={styles.dayName}>{dayName(day.date)}</Text>
-              <Ionicons name={d.icon} size={20} color={palette.text} />
+              <Ionicons name={d.icon} size={20} color={iconColor(d.icon, palette.text)} />
               <Text style={styles.dayHigh}>{Math.round(day.highF)}°</Text>
               <Text style={styles.dayLow}>{Math.round(day.lowF)}°</Text>
             </View>
@@ -72,6 +78,11 @@ function Forecast({ location }: { location: string }) {
     </>
   );
 }
+
+/** Sunny icons are yellow, the rest take the text color. */
+const iconColor = (icon: string, fallback: string) =>
+  icon.includes('sunny') ? SUN_YELLOW : fallback;
+const SUN_YELLOW = '#E8B730';
 
 /** "Mon" for a YYYY-MM-DD date; parsed at noon so the weekday never shifts with timezone. */
 const dayName = (date: string) =>
@@ -86,15 +97,15 @@ const createStyles = (palette: Palette) =>
   StyleSheet.create({
     box: {
       backgroundColor: palette.panel,
-      borderRadius: 16,
+      borderRadius: 24,
       borderWidth: 1,
       borderColor: palette.border,
-      padding: 14,
+      padding: 20,
       minHeight: 180,
       marginTop: 16,
       justifyContent: 'center',
     },
-    place: { fontSize: 20, fontWeight: '700' },
+    place: { flexShrink: 1, fontSize: 18, fontWeight: '600' },
     summary: {
       backgroundColor: 'transparent',
       flexDirection: 'row',
@@ -103,10 +114,15 @@ const createStyles = (palette: Palette) =>
       gap: 12,
     },
     summaryLeft: { backgroundColor: 'transparent', flex: 1 },
-    summaryRight: { backgroundColor: 'transparent', alignItems: 'flex-end' },
-    temperature: { fontSize: 38, fontWeight: '300' },
-    condition: { fontSize: 13, color: palette.textMuted },
-    highLow: { fontSize: 14, marginTop: 2 },
+    placeRow: {
+      backgroundColor: 'transparent',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    temperature: { fontSize: 56, fontWeight: '700', lineHeight: 64 },
+    condition: { fontSize: 16, color: palette.textMuted },
+    highLow: { fontSize: 13, marginTop: 2, color: palette.textMuted },
     week: {
       backgroundColor: 'transparent',
       flexDirection: 'row',

@@ -1,6 +1,6 @@
 import { StyleSheet, TextInput } from 'react-native';
 import { useThemeColor } from '@/components/Themed';
-import { type Palette, usePalette, useThemedStyles } from '@/theme';
+import { FONT_FAMILY, type Palette, usePalette, useThemedStyles } from '@/theme';
 
 interface SearchInputProps {
   value: string;
@@ -38,5 +38,6 @@ const createStyles = (palette: Palette) =>
       paddingHorizontal: 14,
       paddingVertical: 10,
       fontSize: 16,
+      fontFamily: FONT_FAMILY.regular,
     },
   });

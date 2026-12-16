@@ -1,11 +1,12 @@
 import {
   Text as DefaultText,
   View as DefaultView,
+  StyleSheet,
   TextProps as RNTextProps,
   ViewProps as RNViewProps,
 } from 'react-native';
 
-import { usePalette, useThemeMode } from '@/theme';
+import { fontFamilyForWeight, usePalette, useThemeMode } from '@/theme';
 
 type ThemeProps = {
   lightColor?: string;
@@ -30,7 +31,12 @@ export function Text(props: TextProps) {
   const { style, lightColor, darkColor, ...otherProps } = props;
   const color = useThemeColor({ light: lightColor, dark: darkColor }, 'text');
 
-  return <DefaultText style={[{ color }, style]} {...otherProps} />;
+  // Inter picks its weight by family name, so fontWeight is turned into one and then cleared.
+  const flat = StyleSheet.flatten(style);
+  const fontFamily = flat?.fontFamily ?? fontFamilyForWeight(flat?.fontWeight);
+  return (
+    <DefaultText style={[{ color }, flat, { fontFamily, fontWeight: 'normal' }]} {...otherProps} />
+  );
 }
 
 export function View(props: ViewProps) {

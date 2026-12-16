@@ -1,6 +1,6 @@
 import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
 import { Text, useThemeColor, View } from '@/components/Themed';
-import { type Palette, usePalette, useThemedStyles } from '@/theme';
+import { FONT_FAMILY, type Palette, usePalette, useThemedStyles } from '@/theme';
 
 interface FormFieldProps extends TextInputProps {
   label: string;
@@ -35,5 +35,6 @@ const createStyles = (palette: Palette) =>
       paddingHorizontal: 12,
       paddingVertical: 10,
       fontSize: 16,
+      fontFamily: FONT_FAMILY.regular,
     },
   });
