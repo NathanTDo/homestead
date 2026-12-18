@@ -47,6 +47,7 @@ export default function TabsNavigator() {
         options={{
           title: 'Plants',
           headerShown: false, // the nested stack in plants/ draws its own header
+          popToTopOnBlur: true, // leaving the tab from the catalog must not reopen it on the catalog
           tabBarBadge: crops.length > 0 ? `${crops.length}/${MAX_ACTIVE_CROPS}` : undefined,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'leaf' : 'leaf-outline'} size={26} color={color as string} />
