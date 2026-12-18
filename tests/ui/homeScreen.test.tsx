@@ -232,7 +232,7 @@ describe('HomeScreen plant catalog banner', () => {
   it('opens the plant catalog', async () => {
     await renderHome();
     await fireEvent.press(await screen.findByRole('button', { name: /Grow something new/ }));
-    expect(mockPush).toHaveBeenLastCalledWith('/plants');
+    expect(mockPush).toHaveBeenLastCalledWith('/plants/catalog');
   });
 });
 describe('HomeScreen task completion', () => {

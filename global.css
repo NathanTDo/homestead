@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --popover: 0 0% 100%;
+    --popover-foreground: 140 50% 16%;
+    --accent: 90 35% 90%;
+    --accent-foreground: 140 50% 16%;
+    --muted-foreground: 140 15% 40%;
+    --border: 95 25% 80%;
+    --destructive: 0 72% 45%;
+  }
+}

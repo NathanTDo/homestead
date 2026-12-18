@@ -1,3 +1,5 @@
+import '../global.css';
+import { PortalHost } from '@rn-primitives/portal';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -117,6 +119,7 @@ function RootLayoutNav() {
           </Stack.Protected>
         </Stack>
       )}
+      <PortalHost />
     </ThemeProvider>
   );
 }

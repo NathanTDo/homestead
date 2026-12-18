@@ -13,6 +13,15 @@ export function usePlants(searchQuery: string) {
   return { plants, allPlants: data ?? [], loading, error, offline, reload };
 }
 
+/** Only the plants with the given ids, so a collection never loads the whole catalog. */
+export function usePlantsByIds(ids: readonly string[]) {
+  const { data, loading, error, offline, reload } = useAsyncData(
+    () => plantRepository.listPlantsByIds(ids),
+    `plants-by-ids:${[...ids].sort().join(',')}`,
+  );
+  return { plants: data ?? [], loading, error, offline, reload };
+}
+
 export function usePlant(slug: string) {
   return useAsyncData(() => plantRepository.getPlantBySlug(slug), `plant:${slug}`);
 }

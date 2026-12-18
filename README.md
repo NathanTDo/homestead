@@ -260,7 +260,7 @@ homestead/
 │   │   ├── navigation/           The floating tab bar
 │   │   ├── common/               Button, form fields, chips, date field, loading/error/empty states
 │   │   ├── calendar/             Month grid, date cell, header, plant filter, task sheet
-│   │   ├── plants/               Plant card and image, "Your Crops" panel
+│   │   ├── plants/               Plant card and image, collection card
 │   │   ├── tasks/                The task popup with its Mark completed button
 │   │   ├── home/                 The home tab's plant and task overviews
 │   │   └── weather/              Weather widget for the home tab
