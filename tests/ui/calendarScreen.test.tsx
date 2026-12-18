@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import CalendarScreen from '../../app/(tabs)/calendar/index';
+import CalendarScreen from '../../app/(tabs)/(main)/calendar/index';
 import * as plantRepository from '../../src/repositories/plantRepository';
 import * as taskRepository from '../../src/repositories/taskRepository';
 import type { CalendarTask } from '../../src/types';

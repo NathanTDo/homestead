@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import TaskDetailScreen from '../../app/(tabs)/calendar/task/[id]';
+import TaskDetailScreen from '../../app/(tabs)/(main)/calendar/task/[id]';
 import * as taskRepository from '../../src/repositories/taskRepository';
 import type { CalendarTask } from '../../src/types';
 

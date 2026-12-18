@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
-import ProfileScreen from '../../app/(tabs)/profile';
+import ProfileScreen from '../../app/(tabs)/(main)/profile';
 
 let mockProfile: { email: string; display_name: string | null } | null = {
   email: 'ann@example.com',

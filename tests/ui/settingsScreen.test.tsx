@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import SettingsScreen from '../../app/(tabs)/settings';
+import SettingsScreen from '../../app/(tabs)/(main)/settings';
 
 const mockSetLocation = jest.fn();
 const mockNavigate = jest.fn();

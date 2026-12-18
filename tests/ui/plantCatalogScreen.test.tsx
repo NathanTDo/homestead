@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import PlantCatalogScreen from '../../app/(tabs)/plants/catalog';
+import PlantCatalogScreen from '../../app/(tabs)/(main)/plants/catalog';
 import * as plantRepository from '../../src/repositories/plantRepository';
 import type { FarmCrop, Plant } from '../../src/types';
 
@@ -64,7 +64,7 @@ describe('PlantCatalogScreen', () => {
   it('opens a plant when its card is tapped', async () => {
     await render(<PlantCatalogScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Bok Choy' }));
-    expect(mockPush).toHaveBeenCalledWith('/plants/bok-choy');
+    expect(mockPush).toHaveBeenCalledWith('/plant/bok-choy');
   });
 
   it('shows an error with retry, and recovers', async () => {

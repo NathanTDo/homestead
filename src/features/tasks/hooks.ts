@@ -3,7 +3,12 @@ import { useAsyncData } from '@/hooks/useAsyncData';
 import * as taskRepository from '@/repositories/taskRepository';
 import { addDays, todayIso } from '@/utils/dates';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { groupProgressByPlant, orderDailyTasks, UPCOMING_TASK_FETCH, UPCOMING_TASK_MAX } from './logic';
+import {
+  groupProgressByPlant,
+  orderDailyTasks,
+  UPCOMING_TASK_FETCH,
+  UPCOMING_TASK_MAX,
+} from './logic';
 
 /**
  * The next tasks to do after today, soonest first, up to `limit` (the most the home tab can show). Call

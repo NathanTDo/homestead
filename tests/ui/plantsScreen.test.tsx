@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PortalHost } from '@rn-primitives/portal';
 import { Alert, View } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import PlantsScreen from '../../app/(tabs)/plants/index';
+import PlantsScreen from '../../app/(tabs)/(main)/plants/index';
 import * as plantRepository from '../../src/repositories/plantRepository';
 import type { FarmCrop, Plant } from '../../src/types';
 
@@ -66,7 +66,7 @@ describe('PlantsScreen (my garden)', () => {
     mockCrops = [crop(plant('Kale'))];
     await render(<PlantsScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Kale' }));
-    expect(mockPush).toHaveBeenCalledWith('/plants/kale');
+    expect(mockPush).toHaveBeenCalledWith('/plant/kale');
   });
 
   it('archives a plant after the user confirms removal', async () => {

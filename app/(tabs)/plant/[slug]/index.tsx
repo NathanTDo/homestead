@@ -1,27 +1,38 @@
-import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
-import { useTabBarSpace } from '@/components/navigation';
-import { useScreenPadding } from '@/hooks/useScreenPadding';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, EmptyState, ErrorState, LoadingState } from '@/components/common';
-import { PlantImage } from '@/components/plants';
+import {
+  AddToGardenButton,
+  FadeIn,
+  PlantAttributeGrid,
+  PlantCareContent,
+  PlantDetailsHeader,
+  PlantDetailsTabs,
+  PlantFeaturesContent,
+  PlantImage,
+  type DetailTab,
+} from '@/components/plants';
 import { Text, View } from '@/components/Themed';
 import { MAX_ACTIVE_CROPS, canAddCrop, describeCropError } from '@/features/crops';
 import { useFarm } from '@/features/farm';
-import { usePlant } from '@/features/plants';
+import { plantAttributes, usePlant } from '@/features/plants';
+import { usePlantGuidelines } from '@/features/plants/guidelineHooks';
+import { useTemplates } from '@/features/templates';
 import { formatDate } from '@/utils/dates';
 import { type Palette, useThemedStyles } from '@/theme';
 
 export default function PlantDetailsScreen() {
   const styles = useThemedStyles(createStyles);
-  const tabBarSpace = useTabBarSpace();
-  const padding = useScreenPadding();
+  const { bottom } = useSafeAreaInsets();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
-  // Opened from Home (/plant/<slug>) or the Plants tab: the next screen stays in the same stack.
-  const fromHome = usePathname().startsWith('/plant/');
   const { data: plant, loading, error, offline, reload } = usePlant(slug);
   const { crops, addCrop, removeCrop } = useFarm();
+  const { templates } = useTemplates(plant?.id ?? null);
+  const { data: guidelines } = usePlantGuidelines(plant?.id ?? null);
+  const [tab, setTab] = useState<DetailTab>('Information');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -61,39 +72,54 @@ export default function PlantDetailsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={[padding, { paddingBottom: tabBarSpace }]}>
-      <View style={styles.image}>
-        <PlantImage plant={plant} size={200} />
-      </View>
-      <Text style={styles.name}>{plant.name}</Text>
-      {plant.description ? <Text style={styles.description}>{plant.description}</Text> : null}
-
-      <View style={styles.actions}>
+    <View style={styles.screen}>
+      <PlantDetailsHeader
+        plantName={plant.name}
+        description={plant.description}
+        onBack={() => router.back()}
+      />
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.hero}>
+          <PlantImage plant={plant} size={200} />
+        </View>
+        <PlantDetailsTabs value={tab} onChange={setTab} />
+        <FadeIn key={tab}>
+          {tab === 'Information' ? (
+            <View style={styles.stack}>
+              <Text accessibilityRole="header" style={styles.name}>
+                {plant.name}
+              </Text>
+              <PlantAttributeGrid attributes={plantAttributes(templates)} />
+              {plant.description ? (
+                <Text style={styles.description}>{plant.description}</Text>
+              ) : null}
+            </View>
+          ) : tab === 'Plant Care' ? (
+            <PlantCareContent guidelines={guidelines ?? []} templates={templates} />
+          ) : (
+            <PlantFeaturesContent templates={templates} />
+          )}
+        </FadeIn>
+      </ScrollView>
+      <View style={[styles.actions, { paddingBottom: Math.max(bottom, 16) + 20 }]}>
         {crop ? (
           <>
             <Text style={styles.added}>
-              {crop.status === 'active' ? 'Schedule created' : 'Added to your farm'}
+              {crop.status === 'active' ? 'Schedule created' : 'In your garden'}
             </Text>
             {crop.status === 'active' && crop.planting_date ? (
               <Text style={styles.note}>Planting on {formatDate(crop.planting_date)}</Text>
             ) : (
               <Button
                 title="Set up schedule"
-                onPress={() =>
-                  router.push(
-                    fromHome
-                      ? `/plant/${plant.slug}/select-template`
-                      : `/plants/${plant.slug}/select-template`,
-                  )
-                }
+                onPress={() => router.push(`/plant/${plant.slug}/select-template`)}
               />
             )}
             <Button title="Remove" variant="link" onPress={confirmRemove} loading={busy} />
           </>
         ) : (
           <>
-            <Button
-              title="Add to farm"
+            <AddToGardenButton
               onPress={() => run(() => addCrop(plant.id))}
               loading={busy}
               disabled={full}
@@ -111,26 +137,25 @@ export default function PlantDetailsScreen() {
           </Text>
         ) : null}
       </View>
-
-      <Text style={styles.heading}>Growing seasons</Text>
-      <Text style={styles.placeholder}>
-        Growing information will be available when templates are configured.
-      </Text>
-    </ScrollView>
+    </View>
   );
 }
-
 const createStyles = (palette: Palette) =>
   StyleSheet.create({
-    center: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-    message: { textAlign: 'center', opacity: 0.7 },
-    image: { alignItems: 'center', marginBottom: 20 },
-    name: { fontSize: 28, fontWeight: 'bold', marginBottom: 8 },
-    description: { fontSize: 16, lineHeight: 22, opacity: 0.85 },
-    actions: { marginTop: 24, gap: 8 },
+    screen: { flex: 1 },
+    content: { padding: 16, gap: 16 },
+    hero: {
+      height: 260,
+      borderRadius: 24,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: palette.panel,
+    },
+    stack: { gap: 14 },
+    name: { fontSize: 24, fontWeight: '700' },
+    description: { fontSize: 15, lineHeight: 22, color: palette.textMuted },
+    actions: { paddingHorizontal: 16, paddingTop: 8, gap: 8 },
     added: { textAlign: 'center', fontSize: 16, fontWeight: '600' },
     note: { textAlign: 'center', opacity: 0.7 },
     error: { color: palette.danger, textAlign: 'center' },
-    heading: { fontSize: 18, fontWeight: '600', marginTop: 28, marginBottom: 6 },
-    placeholder: { fontSize: 14, opacity: 0.6, lineHeight: 20 },
   });

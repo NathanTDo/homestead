@@ -24,7 +24,7 @@ export default function PlantCatalogScreen() {
   const browse = usePlantSortMode('browse');
   const sortContext = useSortContext([browse.mode], farm.location, crops);
   const sorted = useSortedPlants(plants, browse.mode, sortContext);
-  const openPlant = (plant: Plant) => router.push(`/plants/${plant.slug}`);
+  const openPlant = (plant: Plant) => router.push(`/plant/${plant.slug}`);
 
   return (
     <View style={styles.container}>
