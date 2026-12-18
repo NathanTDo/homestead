@@ -18,8 +18,8 @@ type TasksByDate = ReturnType<typeof groupTasksByDate>;
 const NO_TASKS: TasksByDate = new Map();
 
 /**
- * Tasks for the month before, the current month and the month after, for the page-turn
- * animation. Loaded months are remembered. A neighbor that becomes the current month keeps
+ * Tasks for two months before to two months after the current one, for the page-turn
+ * animation. The outer months fill the leading and trailing days of the neighbors' grids. Loaded months are remembered. A neighbor that becomes the current month keeps
  * showing its tasks while it reloads, so the calendar does not blank after a swipe.
  */
 export function useMonthPages(
@@ -27,14 +27,18 @@ export function useMonthPages(
   plantId: string | null,
   current: { tasksByDate: TasksByDate; loading: boolean },
 ) {
+  const farPrevious = useCalendarTasks(shiftMonth(month, -2), plantId);
   const previous = useCalendarTasks(shiftMonth(month, -1), plantId);
   const next = useCalendarTasks(shiftMonth(month, 1), plantId);
+  const farNext = useCalendarTasks(shiftMonth(month, 2), plantId);
   const [remembered, setRemembered] = useState<ReadonlyMap<string, TasksByDate>>(new Map());
   const keyOf = (ref: MonthRef) => `${ref.year}-${ref.month}:${plantId ?? 'all'}`;
   const pages = [
+    { ref: shiftMonth(month, -2), ...farPrevious },
     { ref: shiftMonth(month, -1), ...previous },
     { ref: month, ...current },
     { ref: shiftMonth(month, 1), ...next },
+    { ref: shiftMonth(month, 2), ...farNext },
   ].map(({ ref, tasksByDate, loading }) => ({ key: keyOf(ref), tasksByDate, loading }));
   // Updating state while rendering is React's way to derive state from props. It re-renders once.
   if (pages.some((page) => !page.loading && remembered.get(page.key) !== page.tasksByDate)) {
@@ -42,10 +46,10 @@ export function useMonthPages(
     for (const page of pages) if (!page.loading) updated.set(page.key, page.tasksByDate);
     setRemembered(updated);
   }
-  const [before, now, after] = pages.map(
+  const [far1, before, now, after, far2] = pages.map(
     (page) => (page.loading ? remembered.get(page.key) : page.tasksByDate) ?? NO_TASKS,
   );
-  return { previous: before, current: now, next: after };
+  return { farPrevious: far1, previous: before, current: now, next: after, farNext: far2 };
 }
 
 /**
