@@ -1,87 +1,152 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ErrorState, LoadingState } from '@/components/common';
+import { HomeHeader } from '@/components/home';
 import { useTabBarSpace } from '@/components/navigation';
-import { EmptyState, ErrorState, LoadingState, SearchInput } from '@/components/common';
-import { PlantCard, SortMenu, YourCrops } from '@/components/plants';
-import { View } from '@/components/Themed';
+import { CollectionPlantCard, SortMenu } from '@/components/plants';
+import { Text, View } from '@/components/Themed';
 import { useFarm } from '@/features/farm';
 import {
   SORT_MODES_BY_SCOPE,
   usePlantSortMode,
-  usePlants,
+  usePlantsByIds,
   useSortContext,
   useSortedPlants,
 } from '@/features/plants';
+import { usePalette, useThemedStyles, type Palette } from '@/theme';
 import type { Plant } from '@/types';
 
+/** The user's own plants. The catalog is only reachable through "Add Plant". */
 export default function PlantsScreen() {
   const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState('');
-  const { plants, allPlants, loading, error, offline, reload } = usePlants(query);
-  const { farm, crops } = useFarm();
-  const browse = usePlantSortMode('browse');
-  const cropSort = usePlantSortMode('crops');
-  const sortContext = useSortContext([browse.mode, cropSort.mode], farm.location, crops);
-  const sorted = useSortedPlants(plants, browse.mode, sortContext);
-  const cropPlants = useMemo(
-    () =>
-      crops
-        .map((crop) => allPlants.find((plant) => plant.id === crop.plant_id))
-        .filter((plant): plant is Plant => plant !== undefined),
-    [crops, allPlants],
-  );
-  const sortedCrops = useSortedPlants(cropPlants, cropSort.mode, sortContext);
-  const openPlant = (plant: Plant) => router.push(`/plants/${plant.slug}`);
+  const { farm, crops, removeCrop } = useFarm();
+  const { plants, loading, error, offline, reload } = usePlantsByIds(crops.map((c) => c.plant_id));
+  const sort = usePlantSortMode('crops');
+  const sortContext = useSortContext([sort.mode], farm.location, crops);
+  const sorted = useSortedPlants(plants, sort.mode, sortContext);
+  const statusOf = (plant: Plant) => {
+    const status = crops.find((crop) => crop.plant_id === plant.id)?.status;
+    return status === 'active' ? 'Growing' : status === 'planned' ? 'Planned' : undefined;
+  };
+  const confirmRemove = (plant: Plant) => {
+    const crop = crops.find((c) => c.plant_id === plant.id);
+    if (!crop) return;
+    Alert.alert(`Archive ${plant.name}?`, 'Completed tasks are kept.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Archive',
+        style: 'destructive',
+        onPress: () =>
+          removeCrop(crop.id).catch(() => Alert.alert('Could not archive the plant. Try again.')),
+      },
+    ]);
+  };
+  const addPlant = () => router.push('/plants/catalog');
+  const empty = crops.length === 0;
 
   return (
     // This screen has no header, so it keeps its content below the status bar / notch itself.
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.search}>
-        <View style={styles.searchField}>
-          <SearchInput value={query} onChangeText={setQuery} placeholder="Search plants" />
-        </View>
-        <SortMenu modes={SORT_MODES_BY_SCOPE.browse} mode={browse.mode} onChange={browse.setMode} />
-      </View>
-
-      {loading ? (
-        <LoadingState message="Loading plants" />
+      <HomeHeader onPressSettings={() => router.navigate('/settings')} />
+      {empty ? (
+        <EmptyGarden onAdd={addPlant} />
+      ) : loading ? (
+        <LoadingState message="Loading your plants" />
       ) : error ? (
-        <ErrorState message="Could not load plants." offline={offline} onRetry={reload} />
+        <ErrorState message="Could not load your plants." offline={offline} onRetry={reload} />
       ) : (
         <FlatList
           data={sorted}
           keyExtractor={(plant) => plant.id}
-          numColumns={2}
           contentContainerStyle={[styles.list, { paddingBottom: tabBarSpace }]}
-          keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
-            <YourCrops
-              plants={sortedCrops}
-              onPressPlant={openPlant}
-              sort={{ mode: cropSort.mode, onChange: cropSort.setMode }}
-            />
+            <View style={styles.summaryRow}>
+              <Text style={styles.summary}>
+                {plants.length} {plants.length === 1 ? 'plant' : 'plants'} in your collection
+              </Text>
+              <SortMenu
+                name="your plants"
+                mode={sort.mode}
+                onChange={sort.setMode}
+                modes={SORT_MODES_BY_SCOPE.crops}
+              />
+            </View>
           }
-          renderItem={({ item }) => <PlantCard plant={item} onPress={openPlant} />}
-          ListEmptyComponent={
-            <EmptyState
-              icon="search-outline"
-              message={query.trim() ? 'No plants match your search' : 'No plants available yet'}
-              hint={query.trim() ? 'Try a different name.' : undefined}
+          renderItem={({ item }) => (
+            <CollectionPlantCard
+              plant={item}
+              status={statusOf(item)}
+              onRemove={confirmRemove}
+              onPress={(plant) => router.push(`/plants/${plant.slug}`)}
             />
-          }
+          )}
+          ListFooterComponent={<AddPlantButton onPress={addPlant} />}
         />
       )}
     </View>
   );
 }
 
+function AddPlantButton({ onPress }: { onPress: () => void }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Add Plant"
+      onPress={onPress}
+      style={styles.add}
+    >
+      <Ionicons name="add" size={22} color={palette.onSurface} />
+      <Text style={styles.addText}>Add Plant</Text>
+    </Pressable>
+  );
+}
+
+function EmptyGarden({ onAdd }: { onAdd: () => void }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.empty}>
+      <Ionicons name="leaf-outline" size={64} color={palette.textMuted} />
+      <Text style={styles.emptyTitle}>Your garden is waiting to grow.</Text>
+      <Text style={styles.emptyHint}>Start building your garden by adding your first plant.</Text>
+      <AddPlantButton onPress={onAdd} />
+    </View>
+  );
+}
+
+const createStyles = (palette: Palette) =>
+  StyleSheet.create({
+    add: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      minHeight: 52,
+      alignSelf: 'stretch',
+      marginTop: 6,
+      borderRadius: 999,
+      backgroundColor: palette.surface,
+    },
+    addText: { fontSize: 16, fontWeight: '600', color: palette.onSurface },
+    empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
+    emptyTitle: { fontSize: 20, fontWeight: '600', textAlign: 'center' },
+    emptyHint: { textAlign: 'center', opacity: 0.7, marginBottom: 12 },
+  });
+
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  search: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingBottom: 8, gap: 4 },
-  searchField: { flex: 1 },
-  list: { paddingHorizontal: 8, paddingBottom: 24 },
+  container: { flex: 1, paddingHorizontal: 16 },
+  list: { paddingTop: 4 },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  summary: { opacity: 0.7 },
 });
