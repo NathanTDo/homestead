@@ -100,8 +100,9 @@ describe('CalendarScreen', () => {
     getTasks.mockResolvedValue([task()]);
     await renderCalendar();
     await screen.findByLabelText(dayLabel(10, '[1-9]\\d* tasks?'));
-    // One fetch each for the month and its two neighbors (for the page turn). Nothing should loop.
-    expect(getTasks.mock.calls.length).toBeLessThanOrEqual(3);
+    // One fetch each for the month, its two neighbors and the two beyond them (their grids show
+    // those months' edge days). Nothing should loop.
+    expect(getTasks.mock.calls.length).toBeLessThanOrEqual(5);
   });
 
   it('marks days that have tasks and opens the task list when one is tapped', async () => {
