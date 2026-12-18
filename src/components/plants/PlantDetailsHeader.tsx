@@ -10,7 +10,7 @@ interface Props {
   onBack: () => void;
 }
 
-/** Back button, centered "Plant" title and a share button. */
+/** Back button, centered plant-name title and a share button. */
 export function PlantDetailsHeader({ plantName, description, onBack }: Props) {
   const palette = usePalette();
   const styles = useThemedStyles(createStyles);
@@ -25,8 +25,8 @@ export function PlantDetailsHeader({ plantName, description, onBack }: Props) {
       >
         <Ionicons name="chevron-back" size={22} color={palette.text} />
       </Pressable>
-      <Text accessibilityRole="header" style={styles.title}>
-        Plant
+      <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+        {plantName}
       </Text>
       <Pressable
         accessibilityRole="button"
@@ -59,5 +59,5 @@ const createStyles = (palette: Palette) =>
       justifyContent: 'center',
       backgroundColor: palette.panel,
     },
-    title: { fontSize: 18, fontWeight: '600' },
+    title: { flex: 1, paddingHorizontal: 8, textAlign: 'center', fontSize: 18, fontWeight: '600' },
   });
