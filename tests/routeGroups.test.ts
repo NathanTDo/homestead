@@ -9,8 +9,18 @@ describe('route groups', () => {
     it(`${group} has an index route`, () => {
       const dir = join(__dirname, '..', 'app', group);
       // The home tab is a stack, so its index lives in (home).
-      const index = group === '(tabs)' ? join(dir, '(home)', 'index.tsx') : join(dir, 'index.tsx');
+      const index =
+        group === '(tabs)' ? join(dir, '(main)', '(home)', 'index.tsx') : join(dir, 'index.tsx');
       expect(existsSync(index)).toBe(true);
     });
   }
+});
+
+// The details screens are pushed over the tab layout, so the tab bar is not drawn on them.
+describe('plant details route', () => {
+  it('lives outside the tab navigator', () => {
+    const tabs = join(__dirname, '..', 'app', '(tabs)');
+    expect(existsSync(join(tabs, 'plant', '[slug]', 'index.tsx'))).toBe(true);
+    expect(existsSync(join(tabs, '(main)', 'plants', '[slug]'))).toBe(false);
+  });
 });

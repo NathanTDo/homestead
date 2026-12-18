@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StyleSheet } from 'react-native';
-import SettingsScreen from '../../app/(tabs)/settings';
+import SettingsScreen from '../../app/(tabs)/(main)/settings';
 import { DailyTasks, GardenPreview } from '../../src/components/home';
 import { WeatherWidget } from '../../src/components/weather';
 import { FloatingTabBar } from '../../src/components/navigation';

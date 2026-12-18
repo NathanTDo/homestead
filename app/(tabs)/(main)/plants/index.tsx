@@ -81,7 +81,7 @@ export default function PlantsScreen() {
               plant={item}
               status={statusOf(item)}
               onRemove={confirmRemove}
-              onPress={(plant) => router.push(`/plants/${plant.slug}`)}
+              onPress={(plant) => router.push(`/plant/${plant.slug}`)}
             />
           )}
           ListFooterComponent={<AddPlantButton onPress={addPlant} />}

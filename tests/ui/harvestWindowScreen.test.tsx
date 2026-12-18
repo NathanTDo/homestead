@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import HarvestWindowScreen from '../../app/(tabs)/calendar/harvest/[cropId]';
+import HarvestWindowScreen from '../../app/(tabs)/(main)/calendar/harvest/[cropId]';
 import * as taskRepository from '../../src/repositories/taskRepository';
 import type { CalendarTask } from '../../src/types';
 

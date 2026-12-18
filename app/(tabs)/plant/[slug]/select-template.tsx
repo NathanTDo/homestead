@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useTabBarSpace } from '@/components/navigation';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, DateField, EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { Text, View } from '@/components/Themed';
 import { describeCropError } from '@/features/crops';
@@ -24,7 +24,7 @@ function capitalize(text: string) {
 
 export default function SelectTemplateScreen() {
   const styles = useThemedStyles(createStyles);
-  const tabBarSpace = useTabBarSpace();
+  const { bottom } = useSafeAreaInsets();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const { crops, refreshCrops } = useFarm();
@@ -136,7 +136,7 @@ export default function SelectTemplateScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}>
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottom + 16 }]}>
       <Stack.Screen options={{ title: plant.name }} />
       <Text style={styles.heading}>
         {templates.length === 1 ? 'Growing season' : 'Choose a season'}
