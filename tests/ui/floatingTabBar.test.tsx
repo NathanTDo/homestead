@@ -5,15 +5,12 @@ import { lightPalette as palette } from '../../src/constants/Colors';
 
 type Props = Parameters<typeof FloatingTabBar>[0];
 
-// The navigator also holds settings and profile screens, which have no button in the bar.
-const NAMES = ['index', 'calendar', 'plants', 'catalog', 'settings', 'profile'];
+const NAMES = ['index', 'calendar', 'plants', 'catalog'];
 const TITLES: Record<string, string> = {
   index: 'Home',
   calendar: 'Calendar',
   plants: 'Plants',
   catalog: 'Catalog',
-  settings: 'Settings',
-  profile: 'Profile',
 };
 
 function makeProps(
@@ -64,10 +61,8 @@ describe('FloatingTabBar', () => {
       expect(within(screen.getByRole('tab', { name })).getByText(name)).toBeTruthy();
     }
   });
-  it('has no button for Settings or Profile', async () => {
+  it('has a button for each of the four tabs', async () => {
     await render(<FloatingTabBar {...makeProps().props} />);
-    expect(screen.queryByRole('tab', { name: 'Settings' })).toBeNull();
-    expect(screen.queryByRole('tab', { name: 'Profile' })).toBeNull();
     expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
   it('draws the bar in the navigation color with round ends, in the middle of the screen', async () => {
@@ -93,12 +88,6 @@ describe('FloatingTabBar', () => {
     expect(screen.getByTestId('icon-index').props.style.color).toBe(palette.navIcon);
   });
 
-  it('shows no tab as selected while the settings screen is open', async () => {
-    await render(<FloatingTabBar {...makeProps({ index: 4 }).props} />);
-    for (const tab of screen.getAllByRole('tab')) {
-      expect(tab.props.accessibilityState).toEqual({ selected: false });
-    }
-  });
   it('goes to a tab when it is pressed', async () => {
     const { props, emitter, navigateToTab } = makeProps();
     await render(<FloatingTabBar {...props} />);
@@ -116,12 +105,6 @@ describe('FloatingTabBar', () => {
     await render(<FloatingTabBar {...props} />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Catalog' }));
     expect(navigateToTab).toHaveBeenCalledWith('catalog-key');
-  });
-  it('goes back to Home from the settings screen', async () => {
-    const { props, navigateToTab } = makeProps({ index: 4 });
-    await render(<FloatingTabBar {...props} />);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
-    expect(navigateToTab).toHaveBeenCalledWith('index-key');
   });
 
   it('does not navigate when the current tab is pressed', async () => {

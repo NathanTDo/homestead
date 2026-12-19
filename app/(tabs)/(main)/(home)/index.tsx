@@ -84,7 +84,7 @@ export default function HomeScreen() {
         style={{ paddingTop: insets.top }}
         contentContainerStyle={[styles.container, { paddingBottom: tabBarSpace }]}
       >
-        <HomeHeader onPressSettings={() => router.navigate('/settings')} />
+        <HomeHeader onPressProfile={() => router.push('/profile')} />
         {daily.loading ? (
           <LoadingState fullScreen={false} message="Loading today's tasks" />
         ) : daily.error ? (

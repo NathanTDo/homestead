@@ -51,7 +51,7 @@ export default function PlantsScreen() {
   return (
     // This screen has no header, so it keeps its content below the status bar / notch itself.
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <HomeHeader onPressSettings={() => router.navigate('/settings')} />
+      <HomeHeader onPressProfile={() => router.push('/profile')} />
       {empty ? (
         <EmptyGarden onAdd={addPlant} />
       ) : loading ? (

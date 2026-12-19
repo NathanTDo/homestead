@@ -3,8 +3,8 @@ import { Pressable, StyleSheet } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { usePalette } from '@/theme';
 
-/** The home screen's header: the leaf logo, the "My Garden" title and the settings cog. */
-export function HomeHeader({ onPressSettings }: { onPressSettings: () => void }) {
+/** The home screen's header: the leaf logo, the "My Garden" title and the profile button. */
+export function HomeHeader({ onPressProfile }: { onPressProfile: () => void }) {
   const palette = usePalette();
   return (
     <View style={styles.row}>
@@ -20,12 +20,12 @@ export function HomeHeader({ onPressSettings }: { onPressSettings: () => void })
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Settings"
+        accessibilityLabel="Profile"
         hitSlop={12}
-        onPress={onPressSettings}
+        onPress={onPressProfile}
         style={styles.cog}
       >
-        <Ionicons name="settings-outline" size={26} color={palette.text} />
+        <Ionicons name="person-circle-outline" size={30} color={palette.text} />
       </Pressable>
     </View>
   );

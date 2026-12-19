@@ -10,7 +10,6 @@ import {
   Switch,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTabBarSpace } from '@/components/navigation';
 import { Button, FormField } from '@/components/common';
 import { Text, View } from '@/components/Themed';
 import { type Palette, usePalette, useThemeMode, useThemedStyles } from '@/theme';
@@ -22,24 +21,28 @@ import {
   validateLocation,
 } from '@/features/onboarding';
 
-export default function SettingsScreen() {
+/**
+ * The user's own page: who they are, how they are doing, and their settings (farm location,
+ * dark mode, sign out). Streaks are planned, so for now it keeps a place for them. It is pushed
+ * over the tabs from the home screen button, so swiping back or the back button returns there.
+ */
+export default function ProfileScreen() {
   const palette = usePalette();
   const styles = useThemedStyles(createStyles);
-  const { mode, setMode } = useThemeMode();
-  const router = useRouter();
-  const tabBarSpace = useTabBarSpace();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { mode, setMode } = useThemeMode();
   const { profile, session, signOut } = useAuth();
   const { farm, setLocation } = useFarm();
-  const email = profile?.email ?? session?.user.email ?? '';
-  const name = profile?.display_name ?? email;
 
+  const email = profile?.email ?? session?.user.email ?? '';
+  const name = profile?.display_name?.trim() || email;
+  const initial = name.charAt(0).toUpperCase();
   const saved = farm.location ?? '';
   const [draft, setDraft] = useState(saved);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
   const changed = draft.trim() !== saved;
-
   const saveLocation = async () => {
     const invalid = validateLocation(draft);
     if (invalid) return setMessage({ text: invalid, isError: true });
@@ -66,22 +69,35 @@ export default function SettingsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Back"
           hitSlop={12}
-          onPress={() => router.navigate('/')}
+          onPress={() => router.back()}
           style={styles.back}
         >
           <Ionicons name="chevron-back" size={26} color={palette.text} />
         </Pressable>
         <Text accessibilityRole="header" style={styles.screenTitle}>
-          Settings
+          Profile
         </Text>
       </View>
       <ScrollView
-        contentContainerStyle={[styles.container, { paddingBottom: tabBarSpace }]}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 16 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.title}>{name}</Text>
-        <Text style={styles.subtitle}>{email}</Text>
-        <Text style={styles.farm}>{farm.name}</Text>
+        <View style={styles.identity}>
+          <View accessibilityElementsHidden style={styles.avatar}>
+            <Text style={styles.avatarText}>{initial}</Text>
+          </View>
+          <Text style={styles.name}>{name}</Text>
+          <Text style={styles.farm}>{farm.name}</Text>
+        </View>
+        <View style={styles.streak}>
+          <Ionicons name="flame-outline" size={32} color={palette.cardText} />
+          <View style={styles.streakText}>
+            <Text accessibilityRole="header" style={styles.streakTitle}>
+              Streak
+            </Text>
+            <Text style={styles.streakHint}>Coming soon. Your streak will show here.</Text>
+          </View>
+        </View>
         <View style={styles.location}>
           <FormField
             label="Farm location"
@@ -136,25 +152,40 @@ export default function SettingsScreen() {
 const createStyles = (palette: Palette) =>
   StyleSheet.create({
     flex: { flex: 1 },
-    container: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+    content: { paddingHorizontal: 16 },
     titleRow: { justifyContent: 'center', marginVertical: 12 },
-    back: { position: 'absolute', left: 16, zIndex: 1 },
     screenTitle: { fontSize: 22, fontWeight: 'bold', textAlign: 'center' },
-    title: { fontSize: 20, fontWeight: 'bold' },
-    subtitle: { fontSize: 14, opacity: 0.6, marginTop: 8 },
-    farm: { fontSize: 16, marginTop: 20 },
-    location: { marginTop: 24, alignSelf: 'stretch' },
-    error: { color: palette.danger, marginBottom: 12 },
-    success: { opacity: 0.8, marginBottom: 12 },
-    appearance: {
-      marginTop: 24,
-      alignSelf: 'stretch',
+    back: { position: 'absolute', left: 16, zIndex: 1 },
+    identity: { alignItems: 'center', marginTop: 8, marginBottom: 24 },
+    avatar: {
+      width: 88,
+      height: 88,
+      borderRadius: 44,
+      backgroundColor: palette.card,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: { fontSize: 36, fontWeight: 'bold', color: palette.cardText },
+    name: { fontSize: 20, fontWeight: 'bold', marginTop: 12 },
+    farm: { fontSize: 14, opacity: 0.6, marginTop: 4 },
+    // The same light card color as the calendar.
+    streak: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
+      gap: 14,
+      padding: 16,
+      borderRadius: 16,
+      backgroundColor: palette.card,
     },
+    location: { marginTop: 24 },
+    error: { color: palette.danger, marginBottom: 12 },
+    success: { opacity: 0.8, marginBottom: 12 },
+    appearance: { marginTop: 24, flexDirection: 'row', alignItems: 'center', gap: 12 },
     appearanceText: { flex: 1 },
     appearanceTitle: { fontSize: 16, fontWeight: '600' },
     appearanceHint: { fontSize: 13, opacity: 0.6, marginTop: 2 },
-    actions: { marginTop: 24, alignSelf: 'stretch' },
+    actions: { marginTop: 24 },
+    streakText: { backgroundColor: 'transparent', flex: 1 },
+    streakTitle: { fontSize: 18, fontWeight: '600', color: palette.cardText },
+    streakHint: { fontSize: 14, color: palette.cardText, opacity: 0.6, marginTop: 2 },
   });

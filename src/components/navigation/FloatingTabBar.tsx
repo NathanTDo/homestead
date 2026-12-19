@@ -4,8 +4,6 @@ import { Text, View } from '@/components/Themed';
 import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
-/** Screens in the tab navigator that have no button in the bar. Settings opens from the home screen. */
-export const HIDDEN_ROUTES: readonly string[] = ['settings', 'profile'];
 const BUTTON_WIDTH = 72;
 const BUTTON_HEIGHT = 60;
 const BAR_SIZE = 72;
@@ -74,7 +72,6 @@ export function FloatingTabBar({
     );
   };
 
-  const visible = state.routes.filter((route) => !HIDDEN_ROUTES.includes(route.name));
   return (
     // `box-none` lets touches in the gaps around the bar reach the screen underneath.
     <View
@@ -82,7 +79,7 @@ export function FloatingTabBar({
       style={[styles.container, { paddingBottom: Math.max(insets.bottom, MIN_BOTTOM_GAP) }]}
     >
       <View testID="tab-bar" role="tablist" style={styles.bar}>
-        {visible.map(renderButton)}
+        {state.routes.map(renderButton)}
       </View>
     </View>
   );

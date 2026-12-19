@@ -147,16 +147,16 @@ describe('HomeScreen weather widget', () => {
   });
 });
 
-describe('HomeScreen settings cog', () => {
-  it('has a settings cog that opens the settings screen', async () => {
+describe('HomeScreen profile button', () => {
+  it('has a profile button that opens the profile screen', async () => {
     await renderHome();
-    await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/settings');
+    await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
+    expect(mockPush).toHaveBeenLastCalledWith('/profile');
   });
-  it('shows the cog on the same row as the My Garden title, to the right', async () => {
+  it('shows the profile button on the same row as the My Garden title, to the right', async () => {
     await renderHome();
-    const cog = StyleSheet.flatten(screen.getByRole('button', { name: 'Settings' }).props.style);
-    expect(cog).toMatchObject({ position: 'absolute', right: 0 });
+    const button = StyleSheet.flatten(screen.getByRole('button', { name: 'Profile' }).props.style);
+    expect(button).toMatchObject({ position: 'absolute', right: 0 });
     expect(screen.getByRole('header', { name: 'My Garden' })).toBeTruthy();
   });
 });

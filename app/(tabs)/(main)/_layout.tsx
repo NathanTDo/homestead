@@ -68,15 +68,6 @@ export default function TabsNavigator() {
           ),
         }}
       />
-      {/* Settings opens from the cog on the home screen. The tab bar has no button for it or for the profile. */}
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: 'Settings',
-          headerShown: false, // the settings screen draws its own title, like the calendar
-        }}
-      />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', headerShown: false }} />
     </Tabs>
   );
 }

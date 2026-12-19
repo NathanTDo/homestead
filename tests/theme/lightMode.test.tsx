@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StyleSheet } from 'react-native';
-import SettingsScreen from '../../app/(tabs)/(main)/settings';
+import ProfileScreen from '../../app/(tabs)/profile';
 import { DailyTasks, GardenPreview } from '../../src/components/home';
 import { WeatherWidget } from '../../src/components/weather';
 import { FloatingTabBar } from '../../src/components/navigation';
@@ -12,7 +12,7 @@ import { darkPalette, lightPalette } from '../../src/constants/Colors';
 import { AppThemeProvider, THEME_STORAGE_KEY } from '../../src/theme';
 import type { Plant } from '../../src/types';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn(), back: jest.fn() }) }));
 jest.mock('../../src/features/auth', () => ({
   useAuth: () => ({
     profile: { email: 'a@b.c', display_name: 'Ann' },
@@ -123,26 +123,26 @@ describe('dark mode setting', () => {
   it('is off by default, and turning it on switches to the dark look and saves the choice', async () => {
     await render(
       <AppThemeProvider>
-        <SettingsScreen />
+        <ProfileScreen />
       </AppThemeProvider>,
     );
     const toggle = await screen.findByLabelText('Dark mode');
     expect(toggle.props.value).toBe(false);
-    expect(style(screen.getByRole('header', { name: 'Settings' })).color).toBe(lightPalette.text);
+    expect(style(screen.getByRole('header', { name: 'Profile' })).color).toBe(lightPalette.text);
     await fireEvent(toggle, 'valueChange', true);
     expect(screen.getByLabelText('Dark mode').props.value).toBe(true);
     expect(await AsyncStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
     // The screen's own colors changed with it.
-    expect(style(screen.getByRole('header', { name: 'Settings' })).color).toBe(darkPalette.text);
+    expect(style(screen.getByRole('header', { name: 'Profile' })).color).toBe(darkPalette.text);
   });
 
   it('shows the switch on when dark mode was saved, and can turn it off again', async () => {
-    await renderIn('dark', <SettingsScreen />);
+    await renderIn('dark', <ProfileScreen />);
     const toggle = await screen.findByLabelText('Dark mode');
     expect(toggle.props.value).toBe(true);
     await fireEvent(toggle, 'valueChange', false);
     expect(await AsyncStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
-    expect(style(screen.getByRole('header', { name: 'Settings' })).color).toBe(lightPalette.text);
+    expect(style(screen.getByRole('header', { name: 'Profile' })).color).toBe(lightPalette.text);
   });
 });
 
