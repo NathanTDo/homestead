@@ -1,1 +1,1 @@
-export { FloatingTabBar, HIDDEN_ROUTES, SEPARATE_ROUTE, useTabBarSpace } from './FloatingTabBar';
+export { FloatingTabBar, HIDDEN_ROUTES, useTabBarSpace } from './FloatingTabBar';

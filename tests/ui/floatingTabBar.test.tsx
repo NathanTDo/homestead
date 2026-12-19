@@ -5,14 +5,15 @@ import { lightPalette as palette } from '../../src/constants/Colors';
 
 type Props = Parameters<typeof FloatingTabBar>[0];
 
-// The navigator also holds a settings screen, which has no button in the bar.
-const NAMES = ['index', 'calendar', 'plants', 'profile', 'settings'];
+// The navigator also holds settings and profile screens, which have no button in the bar.
+const NAMES = ['index', 'calendar', 'plants', 'catalog', 'settings', 'profile'];
 const TITLES: Record<string, string> = {
   index: 'Home',
   calendar: 'Calendar',
   plants: 'Plants',
-  profile: 'Profile',
+  catalog: 'Catalog',
   settings: 'Settings',
+  profile: 'Profile',
 };
 
 function makeProps(
@@ -49,52 +50,37 @@ function makeProps(
 }
 
 describe('FloatingTabBar', () => {
-  it('puts Home, Calendar and Plants in one bar and Profile in its own round bar', async () => {
+  it('puts Home, Calendar, Plants and Catalog in one bar', async () => {
     await render(<FloatingTabBar {...makeProps().props} />);
-    const labels = (id: string) =>
-      within(screen.getByTestId(id))
-        .getAllByRole('tab')
-        .map((tab) => tab.props.accessibilityLabel);
-    expect(labels('tab-bar')).toEqual(['Home', 'Calendar', 'Plants']);
-    expect(labels('tab-bar-separate')).toEqual(['Profile']);
+    const labels = within(screen.getByTestId('tab-bar'))
+      .getAllByRole('tab')
+      .map((tab) => tab.props.accessibilityLabel);
+    expect(labels).toEqual(['Home', 'Calendar', 'Plants', 'Catalog']);
+    expect(screen.queryByTestId('tab-bar-separate')).toBeNull();
   });
-
-  it('has no button for Settings', async () => {
+  it('shows the tab name below each icon', async () => {
     await render(<FloatingTabBar {...makeProps().props} />);
-    expect(screen.queryByRole('tab', { name: 'Settings' })).toBeNull();
-    expect(screen.getAllByRole('tab')).toHaveLength(4);
-  });
-
-  it('draws both bars in the navigation color with round ends', async () => {
-    await render(<FloatingTabBar {...makeProps().props} />);
-    for (const id of ['tab-bar', 'tab-bar-separate']) {
-      const style = StyleSheet.flatten(screen.getByTestId(id).props.style);
-      expect(style.backgroundColor).toBe(palette.nav);
-      expect(style.borderRadius).toBe(style.height / 2);
+    for (const name of ['Home', 'Calendar', 'Plants', 'Catalog']) {
+      expect(within(screen.getByRole('tab', { name })).getByText(name)).toBeTruthy();
     }
   });
-
-  it('makes the profile bar a circle with the same height as the main bar', async () => {
+  it('has no button for Settings or Profile', async () => {
     await render(<FloatingTabBar {...makeProps().props} />);
-    const main = StyleSheet.flatten(screen.getByTestId('tab-bar').props.style);
-    const round = StyleSheet.flatten(screen.getByTestId('tab-bar-separate').props.style);
-    expect(round.width).toBe(round.height);
-    expect(round.height).toBe(main.height);
+    expect(screen.queryByRole('tab', { name: 'Settings' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Profile' })).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
-
-  it('keeps the main bar as wide as its buttons, with both bars in the middle of the screen', async () => {
+  it('draws the bar in the navigation color with round ends, in the middle of the screen', async () => {
     await render(<FloatingTabBar {...makeProps().props} />);
+    const style = StyleSheet.flatten(screen.getByTestId('tab-bar').props.style);
+    expect(style.backgroundColor).toBe(palette.nav);
+    expect(style.borderRadius).toBe(style.height / 2);
+    // No flex growth and no fixed width: the bar fits its buttons.
+    expect(style.flex).toBeUndefined();
+    expect(style.width).toBeUndefined();
     const container = StyleSheet.flatten(screen.getByTestId('tab-bar').parent!.props.style);
     expect(container.justifyContent).toBe('center');
-    expect(container.gap).toBe(12);
-    const bar = StyleSheet.flatten(screen.getByTestId('tab-bar').props.style);
-    // No flex growth and no fixed width: the bar fits its three 56 px buttons.
-    expect(bar.flex).toBeUndefined();
-    expect(bar.width).toBeUndefined();
-    expect(bar.paddingHorizontal).toBe(10);
-    expect(bar.gap).toBe(10);
   });
-
   it('marks the current tab as selected and gives it the cream circle and dark icon', async () => {
     await render(<FloatingTabBar {...makeProps({ index: 1 }).props} />);
     const calendar = screen.getByRole('tab', { name: 'Calendar' });
@@ -107,23 +93,12 @@ describe('FloatingTabBar', () => {
     expect(screen.getByTestId('icon-index').props.style.color).toBe(palette.navIcon);
   });
 
-  it('can select the profile button too', async () => {
-    await render(<FloatingTabBar {...makeProps({ index: 3 }).props} />);
-    expect(screen.getByRole('tab', { name: 'Profile' }).props.accessibilityState).toEqual({
-      selected: true,
-    });
-    expect(screen.getByRole('tab', { name: 'Home' }).props.accessibilityState).toEqual({
-      selected: false,
-    });
-  });
-
   it('shows no tab as selected while the settings screen is open', async () => {
     await render(<FloatingTabBar {...makeProps({ index: 4 }).props} />);
     for (const tab of screen.getAllByRole('tab')) {
       expect(tab.props.accessibilityState).toEqual({ selected: false });
     }
   });
-
   it('goes to a tab when it is pressed', async () => {
     const { props, emitter, navigateToTab } = makeProps();
     await render(<FloatingTabBar {...props} />);
@@ -136,13 +111,12 @@ describe('FloatingTabBar', () => {
     expect(navigateToTab).toHaveBeenCalledWith('plants-key');
   });
 
-  it('opens the profile when its button is pressed', async () => {
+  it('opens the catalog when its button is pressed', async () => {
     const { props, navigateToTab } = makeProps();
     await render(<FloatingTabBar {...props} />);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Profile' }));
-    expect(navigateToTab).toHaveBeenCalledWith('profile-key');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Catalog' }));
+    expect(navigateToTab).toHaveBeenCalledWith('catalog-key');
   });
-
   it('goes back to Home from the settings screen', async () => {
     const { props, navigateToTab } = makeProps({ index: 4 });
     await render(<FloatingTabBar {...props} />);
@@ -180,8 +154,8 @@ describe('FloatingTabBar', () => {
 
   it('leaves room under the bars for the home indicator', async () => {
     await render(<FloatingTabBar {...makeProps({ bottom: 34 }).props} />);
-    const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id).parent!.props.style);
-    expect(style('tab-bar').paddingBottom).toBe(34);
+    const style = StyleSheet.flatten(screen.getByTestId('tab-bar').parent!.props.style);
+    expect(style.paddingBottom).toBe(34);
   });
 
   it('floats over the screen with nothing behind the bars', async () => {

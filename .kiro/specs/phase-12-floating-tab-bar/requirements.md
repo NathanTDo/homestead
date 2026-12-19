@@ -56,3 +56,5 @@ The settings screen shall have a back button at the top left that returns to the
 - Hiding the bars while the keyboard is open, or while scrolling.
 - Animations when the current tab changes.
 - A settings entry point from tabs other than Home.
+
+> **Update:** one bar with Home, Calendar, Plants and Catalog, each icon with its name below. No Profile bar or button. See `design.md`.

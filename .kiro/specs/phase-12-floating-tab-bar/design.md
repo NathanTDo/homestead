@@ -1,4 +1,5 @@
 # Design: Phase 12 — Floating Tab Bar and Settings
+> **Update:** the tab bar is now one pill with four buttons, each an icon with its name below: Home, Calendar, Plants, Catalog. The separate round Profile bar is gone: `profile` is in `HIDDEN_ROUTES` (the screen still exists, with no button). Buttons are 72 x 60 px, the bar keeps its 72 px height, and `app/(tabs)/(main)/catalog.tsx` re-exports the catalog screen. Where the text below describes two bars or icon-only buttons, this update wins.
 
 ## Overview
 

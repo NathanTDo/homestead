@@ -55,20 +55,20 @@ export default function TabsNavigator() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="catalog"
         options={{
-          title: 'Profile',
-          headerShown: false, // the profile screen draws its own title, like the calendar
+          title: 'Catalog',
+          headerShown: false, // the catalog screen draws its own search row
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
-              name={focused ? 'person' : 'person-outline'}
-              size={28}
+              name={focused ? 'search' : 'search-outline'}
+              size={26}
               color={color as string}
             />
           ),
         }}
       />
-      {/* Opened from the cog on the home screen. The tab bar has no button for it. */}
+      {/* Settings opens from the cog on the home screen. The tab bar has no button for it or for the profile. */}
       <Tabs.Screen
         name="settings"
         options={{
@@ -76,6 +76,7 @@ export default function TabsNavigator() {
           headerShown: false, // the settings screen draws its own title, like the calendar
         }}
       />
+      <Tabs.Screen name="profile" options={{ title: 'Profile', headerShown: false }} />
     </Tabs>
   );
 }

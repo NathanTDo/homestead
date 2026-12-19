@@ -4,15 +4,12 @@ import { Text, View } from '@/components/Themed';
 import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
-/** The route shown as its own round button, apart from the main bar. */
-export const SEPARATE_ROUTE = 'profile';
-
 /** Screens in the tab navigator that have no button in the bar. Settings opens from the home screen. */
-export const HIDDEN_ROUTES: readonly string[] = ['settings'];
-
-const BUTTON_SIZE = 56;
+export const HIDDEN_ROUTES: readonly string[] = ['settings', 'profile'];
+const BUTTON_WIDTH = 72;
+const BUTTON_HEIGHT = 60;
 const BAR_SIZE = 72;
-const BUTTON_GAP = 10;
+const BUTTON_GAP = 2;
 const TOP_GAP = 8;
 const MIN_BOTTOM_GAP = 24;
 const SIDE_GAP = 20;
@@ -29,9 +26,9 @@ export function useTabBarSpace(): number {
 }
 
 /**
- * The app's tab bar: a rounded bar with a round button for each main tab, and a separate round
- * button for the profile. Both sit together in the middle of the screen and float over it in the
- * same light color as the calendar, with nothing behind them.
+ * The app's tab bar: one rounded bar with an icon and the tab name for each tab. It floats in the
+ * middle of the screen over the content, in the same light color as the calendar, with nothing
+ * behind it.
  */
 export function FloatingTabBar({
   state,
@@ -64,7 +61,10 @@ export function FloatingTabBar({
         onLongPress={onLongPress}
         style={[styles.button, focused && styles.buttonFocused]}
       >
-        {options.tabBarIcon?.({ focused, color, size: 28 })}
+        {options.tabBarIcon?.({ focused, color, size: 24 })}
+        <Text style={[styles.label, { color }]} numberOfLines={1}>
+          {options.title ?? route.name}
+        </Text>
         {options.tabBarBadge !== undefined ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{options.tabBarBadge}</Text>
@@ -75,9 +75,6 @@ export function FloatingTabBar({
   };
 
   const visible = state.routes.filter((route) => !HIDDEN_ROUTES.includes(route.name));
-  const mainRoutes = visible.filter((route) => route.name !== SEPARATE_ROUTE);
-  const separateRoutes = visible.filter((route) => route.name === SEPARATE_ROUTE);
-
   return (
     // `box-none` lets touches in the gaps around the bar reach the screen underneath.
     <View
@@ -85,29 +82,22 @@ export function FloatingTabBar({
       style={[styles.container, { paddingBottom: Math.max(insets.bottom, MIN_BOTTOM_GAP) }]}
     >
       <View testID="tab-bar" role="tablist" style={styles.bar}>
-        {mainRoutes.map(renderButton)}
+        {visible.map(renderButton)}
       </View>
-      {separateRoutes.length > 0 ? (
-        <View testID="tab-bar-separate" role="tablist" style={[styles.bar, styles.roundBar]}>
-          {separateRoutes.map(renderButton)}
-        </View>
-      ) : null}
     </View>
   );
 }
-
 const createStyles = (palette: Palette) =>
   StyleSheet.create({
-    // The bars float over the screen: there is no background behind them, only the bars.
+    // The bar floats over the screen: there is no background behind it, only the bar.
     container: {
       position: 'absolute',
       left: 0,
       right: 0,
       bottom: 0,
       flexDirection: 'row',
-      // The bars sit together in the middle of the screen.
+      // The bar sits in the middle of the screen.
       justifyContent: 'center',
-      gap: 12,
       paddingHorizontal: SIDE_GAP,
       paddingTop: TOP_GAP,
       backgroundColor: 'transparent',
@@ -120,22 +110,21 @@ const createStyles = (palette: Palette) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: BUTTON_GAP,
-      paddingHorizontal: 10,
+      paddingHorizontal: 8,
     },
-    // The profile button is a circle: the same height as the bar, and as wide.
-    roundBar: { width: BAR_SIZE, justifyContent: 'center', paddingHorizontal: 0 },
     button: {
-      width: BUTTON_SIZE,
-      height: BUTTON_SIZE,
-      borderRadius: BUTTON_SIZE / 2,
+      width: BUTTON_WIDTH,
+      height: BUTTON_HEIGHT,
+      borderRadius: BUTTON_HEIGHT / 2,
       alignItems: 'center',
       justifyContent: 'center',
     },
+    label: { fontSize: 11, fontWeight: '600' },
     buttonFocused: { backgroundColor: palette.navSelected },
     badge: {
       position: 'absolute',
       top: -2,
-      right: -6,
+      right: 8,
       minWidth: 18,
       height: 16,
       paddingHorizontal: 4,
