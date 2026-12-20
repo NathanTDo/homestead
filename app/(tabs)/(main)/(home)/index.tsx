@@ -133,7 +133,7 @@ export default function HomeScreen() {
         ) : (
           <WeeklyStreak streak={streak.data} />
         )}
-        <PlantCatalogBanner onPress={() => router.push('/plants/catalog')} />
+        <PlantCatalogBanner onPress={() => router.navigate('/catalog')} />
       </ScrollView>
       {notice ? (
         <Snackbar

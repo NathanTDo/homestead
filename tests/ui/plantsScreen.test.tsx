@@ -102,14 +102,14 @@ describe('PlantsScreen (my garden)', () => {
     mockCrops = [crop(plant('Kale'))];
     await render(<PlantsScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Add Plant' }));
-    expect(mockPush).toHaveBeenCalledWith('/plants/catalog');
+    expect(mockNavigate).toHaveBeenCalledWith('/catalog');
   });
 
   it('shows a welcoming empty state without loading anything', async () => {
     await render(<PlantsScreen />);
     expect(screen.getByText('Your garden is waiting to grow.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Add Plant' }));
-    expect(mockPush).toHaveBeenCalledWith('/plants/catalog');
+    expect(mockNavigate).toHaveBeenCalledWith('/catalog');
     expect(plantRepository.searchPlants).not.toHaveBeenCalled();
   });
 

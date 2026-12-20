@@ -44,7 +44,7 @@ export default function PlantsScreen() {
       },
     ]);
   };
-  const addPlant = () => router.push('/plants/catalog');
+  const addPlant = () => router.navigate('/catalog');
   const empty = crops.length === 0;
 
   return (

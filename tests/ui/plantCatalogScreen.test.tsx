@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import PlantCatalogScreen from '../../app/(tabs)/(main)/plants/catalog';
+import PlantCatalogScreen from '../../app/(tabs)/(main)/catalog';
 import * as plantRepository from '../../src/repositories/plantRepository';
 import type { FarmCrop, Plant } from '../../src/types';
 
