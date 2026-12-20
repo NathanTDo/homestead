@@ -3,7 +3,6 @@ import { useRouter } from 'expo-router';
 import { Alert, FlatList, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorState, LoadingState } from '@/components/common';
-import { HomeHeader } from '@/components/home';
 import { useTabBarSpace } from '@/components/navigation';
 import { CollectionPlantCard, SortMenu } from '@/components/plants';
 import { Text, View } from '@/components/Themed';
@@ -51,7 +50,9 @@ export default function PlantsScreen() {
   return (
     // This screen has no header, so it keeps its content below the status bar / notch itself.
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <HomeHeader onPressProfile={() => router.push('/profile')} />
+      <Text accessibilityRole="header" style={styles.title}>
+        My Garden
+      </Text>
       {empty ? (
         <EmptyGarden onAdd={addPlant} />
       ) : loading ? (
@@ -141,6 +142,7 @@ const createStyles = (palette: Palette) =>
 
 const styles = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: 16 },
+  title: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginVertical: 12 },
   list: { paddingTop: 4 },
   summaryRow: {
     flexDirection: 'row',

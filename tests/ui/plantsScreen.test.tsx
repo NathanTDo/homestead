@@ -45,6 +45,11 @@ beforeEach(async () => {
 });
 
 describe('PlantsScreen (my garden)', () => {
+  it('is titled My Garden and has no profile button', async () => {
+    await render(<PlantsScreen />);
+    expect(screen.getByRole('header', { name: 'My Garden' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Profile' })).toBeNull();
+  });
   it('shows only the plants in the collection, with the count', async () => {
     mockCrops = [crop(plant('Kale')), crop(plant('Garlic'), 'active')];
     await render(<PlantsScreen />);

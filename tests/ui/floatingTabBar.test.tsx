@@ -9,7 +9,7 @@ const NAMES = ['index', 'calendar', 'plants', 'catalog'];
 const TITLES: Record<string, string> = {
   index: 'Home',
   calendar: 'Calendar',
-  plants: 'Plants',
+  plants: 'My Garden',
   catalog: 'Catalog',
 };
 
@@ -52,12 +52,12 @@ describe('FloatingTabBar', () => {
     const labels = within(screen.getByTestId('tab-bar'))
       .getAllByRole('tab')
       .map((tab) => tab.props.accessibilityLabel);
-    expect(labels).toEqual(['Home', 'Calendar', 'Plants', 'Catalog']);
+    expect(labels).toEqual(['Home', 'Calendar', 'My Garden', 'Catalog']);
     expect(screen.queryByTestId('tab-bar-separate')).toBeNull();
   });
   it('shows the tab name below each icon', async () => {
     await render(<FloatingTabBar {...makeProps().props} />);
-    for (const name of ['Home', 'Calendar', 'Plants', 'Catalog']) {
+    for (const name of ['Home', 'Calendar', 'My Garden', 'Catalog']) {
       expect(within(screen.getByRole('tab', { name })).getByText(name)).toBeTruthy();
     }
   });
@@ -65,16 +65,17 @@ describe('FloatingTabBar', () => {
     await render(<FloatingTabBar {...makeProps().props} />);
     expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
-  it('draws the bar in the navigation color with round ends, in the middle of the screen', async () => {
+  it('draws one bar in the navigation color across the full width of the screen', async () => {
     await render(<FloatingTabBar {...makeProps().props} />);
     const style = StyleSheet.flatten(screen.getByTestId('tab-bar').props.style);
-    expect(style.backgroundColor).toBe(palette.nav);
-    expect(style.borderRadius).toBe(style.height / 2);
-    // No flex growth and no fixed width: the bar fits its buttons.
-    expect(style.flex).toBeUndefined();
-    expect(style.width).toBeUndefined();
-    const container = StyleSheet.flatten(screen.getByTestId('tab-bar').parent!.props.style);
-    expect(container.justifyContent).toBe('center');
+    expect(style).toMatchObject({
+      backgroundColor: palette.nav,
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+    });
+    expect(style.borderRadius).toBeUndefined();
   });
   it('marks the current tab as selected and gives it the cream circle and dark icon', async () => {
     await render(<FloatingTabBar {...makeProps({ index: 1 }).props} />);
@@ -91,7 +92,7 @@ describe('FloatingTabBar', () => {
   it('goes to a tab when it is pressed', async () => {
     const { props, emitter, navigateToTab } = makeProps();
     await render(<FloatingTabBar {...props} />);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Plants' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'My Garden' }));
     expect(emitter.emit).toHaveBeenCalledWith({
       type: 'tabPress',
       target: 'plants-key',
@@ -135,20 +136,10 @@ describe('FloatingTabBar', () => {
     expect(screen.getAllByText('2/5')).toHaveLength(1);
   });
 
-  it('leaves room under the bars for the home indicator', async () => {
+  it('leaves room under the bar for the home indicator', async () => {
     await render(<FloatingTabBar {...makeProps({ bottom: 34 }).props} />);
-    const style = StyleSheet.flatten(screen.getByTestId('tab-bar').parent!.props.style);
+    const style = StyleSheet.flatten(screen.getByTestId('tab-bar').props.style);
     expect(style.paddingBottom).toBe(34);
-  });
-
-  it('floats over the screen with nothing behind the bars', async () => {
-    await render(<FloatingTabBar {...makeProps().props} />);
-    const container = screen.getByTestId('tab-bar').parent!;
-    const style = StyleSheet.flatten(container.props.style);
-    expect(style).toMatchObject({ position: 'absolute', left: 0, right: 0, bottom: 0 });
-    expect(style.backgroundColor).toBe('transparent');
-    // Touches in the gaps around the bar pass through to the screen.
-    expect(container.props.pointerEvents).toBe('box-none');
   });
 });
 
@@ -157,8 +148,8 @@ describe('useTabBarSpace', () => {
     return <Text testID="space">{useTabBarSpace()}</Text>;
   }
   it('leaves room for the bar, its gaps and some breathing space', async () => {
-    // With no home indicator: 72 (bar) + 8 (top gap) + 24 (minimum bottom gap) + 16 (breathing).
+    // With no home indicator: 48 (buttons) + 6 (top padding) + 4 (minimum bottom gap) + 16 (breathing).
     await render(<Space />);
-    expect(screen.getByTestId('space').props.children).toBe(120);
+    expect(screen.getByTestId('space').props.children).toBe(74);
   });
 });

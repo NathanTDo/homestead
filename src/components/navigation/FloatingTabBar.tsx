@@ -4,29 +4,24 @@ import { Text, View } from '@/components/Themed';
 import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
-const BUTTON_WIDTH = 72;
-const BUTTON_HEIGHT = 60;
-const BAR_SIZE = 72;
-const BUTTON_GAP = 2;
-const TOP_GAP = 8;
-const MIN_BOTTOM_GAP = 24;
-const SIDE_GAP = 20;
-/** Room left between the last piece of content and the bars. */
+const BUTTON_HEIGHT = 48;
+const BAR_PADDING = 6;
+const MIN_BOTTOM_GAP = 4;
+/** Room left between the last piece of content and the bar. */
 const CONTENT_GAP = 16;
-
 /**
  * How much space a screen should leave at the bottom, so its last content can scroll up above
- * the floating bars. Use it as the bottom padding of a screen's scroll content.
+ * the bar. Use it as the bottom padding of a screen's scroll content.
  */
 export function useTabBarSpace(): number {
   const { bottom } = useSafeAreaInsets();
-  return BAR_SIZE + TOP_GAP + Math.max(bottom, MIN_BOTTOM_GAP) + CONTENT_GAP;
+  return BUTTON_HEIGHT + BAR_PADDING + Math.max(bottom, MIN_BOTTOM_GAP) + CONTENT_GAP;
 }
 
 /**
- * The app's tab bar: one rounded bar with an icon and the tab name for each tab. It floats in the
- * middle of the screen over the content, in the same light color as the calendar, with nothing
- * behind it.
+ * The app's tab bar: one bar across the bottom of the screen, with an icon and the tab name for
+ * each tab, in the same light color as the calendar. It sits over the bottom of the screen, so
+ * screens leave room for it with `useTabBarSpace`.
  */
 export function FloatingTabBar({
   state,
@@ -73,46 +68,32 @@ export function FloatingTabBar({
   };
 
   return (
-    // `box-none` lets touches in the gaps around the bar reach the screen underneath.
     <View
-      pointerEvents="box-none"
-      style={[styles.container, { paddingBottom: Math.max(insets.bottom, MIN_BOTTOM_GAP) }]}
+      testID="tab-bar"
+      role="tablist"
+      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, MIN_BOTTOM_GAP) }]}
     >
-      <View testID="tab-bar" role="tablist" style={styles.bar}>
-        {state.routes.map(renderButton)}
-      </View>
+      {state.routes.map(renderButton)}
     </View>
   );
 }
 const createStyles = (palette: Palette) =>
   StyleSheet.create({
-    // The bar floats over the screen: there is no background behind it, only the bar.
-    container: {
+    // The navigation color, across the whole width, down to the bottom edge of the screen.
+    bar: {
       position: 'absolute',
       left: 0,
       right: 0,
       bottom: 0,
       flexDirection: 'row',
-      // The bar sits in the middle of the screen.
-      justifyContent: 'center',
-      paddingHorizontal: SIDE_GAP,
-      paddingTop: TOP_GAP,
-      backgroundColor: 'transparent',
-    },
-    // The navigation color, as wide as its buttons need.
-    bar: {
-      height: BAR_SIZE,
-      borderRadius: BAR_SIZE / 2,
-      backgroundColor: palette.nav,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: BUTTON_GAP,
       paddingHorizontal: 8,
+      paddingTop: BAR_PADDING,
+      backgroundColor: palette.nav,
     },
     button: {
-      width: BUTTON_WIDTH,
+      flex: 1,
       height: BUTTON_HEIGHT,
-      borderRadius: BUTTON_HEIGHT / 2,
+      borderRadius: 16,
       alignItems: 'center',
       justifyContent: 'center',
     },

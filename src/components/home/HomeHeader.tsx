@@ -3,7 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { usePalette } from '@/theme';
 
-/** The home screen's header: the leaf logo, the "My Garden" title and the profile button. */
+/** The home screen's header: the leaf logo, the "Homestead" title and the profile button. */
 export function HomeHeader({ onPressProfile }: { onPressProfile: () => void }) {
   const palette = usePalette();
   return (
@@ -16,7 +16,7 @@ export function HomeHeader({ onPressProfile }: { onPressProfile: () => void }) {
         accessibilityElementsHidden
       />
       <Text accessibilityRole="header" style={styles.title}>
-        My Garden
+        Homestead
       </Text>
       <Pressable
         accessibilityRole="button"

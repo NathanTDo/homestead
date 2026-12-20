@@ -45,7 +45,7 @@ export default function TabsNavigator() {
       <Tabs.Screen
         name="plants"
         options={{
-          title: 'Plants',
+          title: 'My Garden',
           headerShown: false, // the nested stack in plants/ draws its own header
           popToTopOnBlur: true, // leaving the tab from the catalog must not reopen it on the catalog
           tabBarBadge: crops.length > 0 ? `${crops.length}/${MAX_ACTIVE_CROPS}` : undefined,

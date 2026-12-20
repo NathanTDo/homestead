@@ -113,7 +113,7 @@ describe('HomeScreen weekly streak', () => {
 describe('HomeScreen weather widget', () => {
   it('shows the place, current temperature, condition, high and low', async () => {
     await renderHome();
-    expect(screen.getByRole('header', { name: 'My Garden' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Homestead' })).toBeTruthy();
     expect(screen.queryByText('Test Farm')).toBeNull();
     expect(await screen.findByText('San Francisco')).toBeTruthy();
     expect(screen.getByText('62°')).toBeTruthy();
@@ -153,11 +153,11 @@ describe('HomeScreen profile button', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
     expect(mockPush).toHaveBeenLastCalledWith('/profile');
   });
-  it('shows the profile button on the same row as the My Garden title, to the right', async () => {
+  it('shows the profile button on the same row as the Homestead title, to the right', async () => {
     await renderHome();
     const button = StyleSheet.flatten(screen.getByRole('button', { name: 'Profile' }).props.style);
     expect(button).toMatchObject({ position: 'absolute', right: 0 });
-    expect(screen.getByRole('header', { name: 'My Garden' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Homestead' })).toBeTruthy();
   });
 });
 
