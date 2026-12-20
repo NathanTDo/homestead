@@ -29,6 +29,12 @@ const plant = (name: string, description: string | null = null): Plant => ({
   slug: name.toLowerCase(),
   description,
   image_url: null,
+  scientific_name: null,
+  category: null,
+  light: null,
+  water: null,
+  pet_safe: null,
+  quick_harvest: null,
   created_at: '',
 });
 const crop = (p: Plant, status: FarmCrop['status'] = 'planned') =>

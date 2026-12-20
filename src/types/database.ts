@@ -51,12 +51,21 @@ export interface FarmMember {
   created_at: string;
 }
 
+export type PlantCategory = 'leafy' | 'root' | 'herb' | 'legume';
+export type PlantLight = 'full_sun' | 'partial_shade';
+export type PlantWater = 'low' | 'medium' | 'high';
 export interface Plant {
   id: string;
   name: string;
   slug: string;
   description: string | null;
   image_url: string | null;
+  scientific_name: string | null;
+  category: PlantCategory | null;
+  light: PlantLight | null;
+  water: PlantWater | null;
+  pet_safe: boolean | null;
+  quick_harvest: boolean | null;
   created_at: string;
 }
 

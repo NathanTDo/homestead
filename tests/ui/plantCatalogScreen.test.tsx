@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import PlantCatalogScreen from '../../app/(tabs)/(main)/plants/catalog';
 import * as plantRepository from '../../src/repositories/plantRepository';
 import type { FarmCrop, Plant } from '../../src/types';
@@ -20,15 +20,32 @@ jest.mock('../../src/features/farm', () => ({
 const searchPlants = plantRepository.searchPlants as jest.Mock;
 const listPlantSeasons = plantRepository.listPlantSeasons as jest.Mock;
 
-const plant = (name: string): Plant => ({
+const plant = (name: string, extra: Partial<Plant> = {}): Plant => ({
   id: name.toLowerCase(),
   name,
   slug: name.toLowerCase().replace(/\s+/g, '-'),
   description: null,
   image_url: null,
+  scientific_name: null,
+  category: null,
+  light: null,
+  water: null,
+  pet_safe: null,
+  quick_harvest: null,
   created_at: '',
+  ...extra,
 });
-const PLANTS = ['Garlic', 'Kale', 'Kohlrabi', 'Bok Choy'].map(plant);
+const PLANTS = [
+  plant('Garlic', {
+    scientific_name: 'Allium sativum',
+    category: 'root',
+    light: 'full_sun',
+    water: 'low',
+  }),
+  plant('Kale', { category: 'leafy', light: 'partial_shade', water: 'low', pet_safe: true }),
+  plant('Kohlrabi', { category: 'root', pet_safe: true }),
+  plant('Bok Choy', { category: 'leafy', light: 'partial_shade', water: 'high' }),
+];
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -52,13 +69,13 @@ describe('PlantCatalogScreen', () => {
   it('filters by name, ignoring case, and says so when nothing matches', async () => {
     await render(<PlantCatalogScreen />);
     await screen.findByRole('button', { name: 'Garlic' });
-    await fireEvent.changeText(screen.getByLabelText('Search plants'), 'KO');
+    await fireEvent.changeText(screen.getByLabelText('Search by name or species'), 'KO');
     expect(screen.getByRole('button', { name: 'Kohlrabi' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Garlic' })).toBeNull();
 
-    await fireEvent.changeText(screen.getByLabelText('Search plants'), 'zzz');
+    await fireEvent.changeText(screen.getByLabelText('Search by name or species'), 'zzz');
     expect(screen.getByText('No plants match your search')).toBeTruthy();
-    expect(screen.getByText('Try a different name.')).toBeTruthy();
+    expect(screen.getByText('Try a different name or filter.')).toBeTruthy();
   });
 
   it('opens a plant when its card is tapped', async () => {
@@ -97,5 +114,40 @@ describe('PlantCatalogScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Sort plants, currently A–Z' }));
     expect(screen.getByRole('radio', { name: 'Season' })).toBeTruthy();
     expect(screen.queryByRole('radio', { name: 'Closest Harvest' })).toBeNull();
+  });
+  it('shows the title, the plant count and each plant with its details', async () => {
+    await render(<PlantCatalogScreen />);
+    await screen.findByRole('button', { name: 'Garlic' });
+    expect(screen.getByRole('header', { name: 'Plant Catalog' })).toBeTruthy();
+    expect(screen.getByText('4 plants to explore')).toBeTruthy();
+    expect(screen.getByText('Allium sativum')).toBeTruthy();
+    expect(screen.getByText('Full sun · Low water')).toBeTruthy();
+  });
+  it('searches by scientific name too', async () => {
+    await render(<PlantCatalogScreen />);
+    await screen.findByRole('button', { name: 'Garlic' });
+    await fireEvent.changeText(screen.getByLabelText('Search by name or species'), 'allium');
+    expect(screen.getByRole('button', { name: 'Garlic' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Kale' })).toBeNull();
+  });
+  it('filters by a category chip, and All clears it', async () => {
+    await render(<PlantCatalogScreen />);
+    await screen.findByRole('button', { name: 'Garlic' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Roots & bulbs' }));
+    expect(screen.getByRole('button', { name: 'Kohlrabi' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Kale' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'All' }));
+    expect(screen.getByRole('button', { name: 'Kale' })).toBeTruthy();
+  });
+  it('counts plants for each care need, and a tile filters the list and toggles off', async () => {
+    await render(<PlantCatalogScreen />);
+    await screen.findByRole('button', { name: 'Garlic' });
+    const tile = screen.getByRole('button', { name: 'Low water' });
+    expect(within(tile).getByText('2 plants')).toBeTruthy();
+    await fireEvent.press(tile);
+    expect(screen.getByRole('button', { name: 'Kale' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Bok Choy' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Low water' }));
+    expect(screen.getByRole('button', { name: 'Bok Choy' })).toBeTruthy();
   });
 });

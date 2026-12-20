@@ -6,3 +6,5 @@ export { SORT_MODES, SORT_MODE_LABELS } from './sort';
 export type { PlantSortMode } from './sort';
 export { careActivities, plantAttributes, seasonHarvestLines, wateringLines } from './details';
 export type { PlantAttribute } from './details';
+export { CARE_NEEDS, CATEGORY_LABELS, describeCare, filterCatalog } from './catalog';
+export type { CareNeedId } from './catalog';

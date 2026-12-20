@@ -50,6 +50,12 @@ const plant = (name: string): Plant => ({
   slug: name.toLowerCase().replace(/\s+/g, '-'),
   description: null,
   image_url: null,
+  scientific_name: null,
+  category: null,
+  light: null,
+  water: null,
+  pet_safe: null,
+  quick_harvest: null,
   created_at: '',
 });
 const getUpcomingTasks = taskRepository.getUpcomingTasks as jest.Mock;

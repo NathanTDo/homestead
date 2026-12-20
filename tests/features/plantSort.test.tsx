@@ -21,6 +21,12 @@ const plant = (name: string, id = name.toLowerCase()): Plant => ({
   slug: id,
   description: null,
   image_url: null,
+  scientific_name: null,
+  category: null,
+  light: null,
+  water: null,
+  pet_safe: null,
+  quick_harvest: null,
   created_at: '',
 });
 const names = (plants: Plant[]) => plants.map((p) => p.name);

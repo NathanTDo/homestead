@@ -20,6 +20,40 @@ INSERT INTO plants (name, slug, description, image_url) VALUES
 ON CONFLICT (slug) DO NOTHING;
 
 -- ---------------------------------------------------------------------------
+-- Catalog details (scientific name, type, light, water, pet safety, quick harvest).
+-- Sources: scientific names from USDA PLANTS / Royal Horticultural Society; sun and water needs
+-- from university extension vegetable guides (e.g. UMN, Oregon State, Clemson); pet safety is
+-- listed only for plants the ASPCA toxic plant database does not flag (Allium and chrysanthemum
+-- relatives are flagged; spinach is marked unsafe because of its oxalates). Quick harvest means
+-- 45 days or fewer from sowing to a first harvest. Review before relying on it for pet safety.
+-- ---------------------------------------------------------------------------
+UPDATE plants p SET
+  scientific_name = d.scientific_name,
+  category = d.category,
+  light = d.light,
+  water = d.water,
+  pet_safe = d.pet_safe,
+  quick_harvest = d.quick_harvest
+FROM (VALUES
+  ('garlic',      'Allium sativum',                       'root',   'full_sun',      'low',    false, false),
+  ('peas',        'Pisum sativum',                        'legume', 'full_sun',      'medium', true,  false),
+  ('bok-choy',    'Brassica rapa subsp. chinensis',       'leafy',  'partial_shade', 'high',   true,  false),
+  ('lettuce',     'Lactuca sativa',                       'leafy',  'partial_shade', 'high',   true,  false),
+  ('arugula',     'Eruca vesicaria',                      'leafy',  'partial_shade', 'medium', true,  true),
+  ('spinach',     'Spinacia oleracea',                    'leafy',  'partial_shade', 'high',   false, true),
+  ('celtuce',     'Lactuca sativa var. augustana',        'leafy',  'partial_shade', 'high',   true,  false),
+  ('gai-lan',     'Brassica oleracea var. alboglabra',    'leafy',  'full_sun',      'medium', true,  false),
+  ('chives',      'Allium schoenoprasum',                 'herb',   'full_sun',      'low',    false, false),
+  ('radish',      'Raphanus sativus',                     'root',   'partial_shade', 'high',   true,  true),
+  ('daikon',      'Raphanus sativus var. longipinnatus',  'root',   'full_sun',      'medium', true,  false),
+  ('kale',        'Brassica oleracea var. sabellica',     'leafy',  'partial_shade', 'low',    true,  false),
+  ('cilantro',    'Coriandrum sativum',                   'herb',   'partial_shade', 'medium', true,  true),
+  ('crown-daisy', 'Glebionis coronaria',                  'leafy',  'full_sun',      'medium', false, false),
+  ('kohlrabi',    'Brassica oleracea var. gongylodes',    'root',   'full_sun',      'medium', true,  false)
+) AS d (slug, scientific_name, category, light, water, pet_safe, quick_harvest)
+WHERE p.slug = d.slug;
+
+-- ---------------------------------------------------------------------------
 -- Growing templates and care rules.
 -- ALL VALUES ARE ILLUSTRATIVE PLACEHOLDERS pending agricultural verification
 -- (see source_reference). Do not treat them as growing advice.

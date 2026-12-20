@@ -8,6 +8,12 @@ const plant = (name: string): Plant => ({
   slug: name.toLowerCase().replace(/\s+/g, '-'),
   description: null,
   image_url: name.toLowerCase().replace(/\s+/g, '-'),
+  scientific_name: null,
+  category: null,
+  light: null,
+  water: null,
+  pet_safe: null,
+  quick_harvest: null,
   created_at: '',
 });
 const plants = ['Garlic', 'Bok Choy', 'Kale', 'Kohlrabi', 'Crown Daisy'].map(plant);
