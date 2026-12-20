@@ -150,4 +150,15 @@ describe('PlantCatalogScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Low water' }));
     expect(screen.getByRole('button', { name: 'Bok Choy' })).toBeTruthy();
   });
+  it('shows a floating search button only after the search field has scrolled out of view', async () => {
+    await render(<PlantCatalogScreen />);
+    const field = await screen.findByLabelText('Search by name or species');
+    expect(screen.queryByRole('button', { name: 'Search plants' })).toBeNull();
+    await fireEvent(field.parent!, 'layout', { nativeEvent: { layout: { y: 60, height: 50 } } });
+    const scroll = screen.getByTestId('catalog-scroll');
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 200 } } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Search plants' }));
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 0 } } });
+    expect(screen.queryByRole('button', { name: 'Search plants' })).toBeNull();
+  });
 });

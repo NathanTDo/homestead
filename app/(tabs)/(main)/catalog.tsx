@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
 import { useTabBarSpace } from '@/components/navigation';
 import { EmptyState, ErrorState, LoadingState, SearchInput } from '@/components/common';
 import { PlantRow, SortMenu } from '@/components/plants';
@@ -29,6 +29,15 @@ export default function PlantCatalogScreen() {
   const router = useRouter();
   const { top } = useSafeAreaInsets();
   const [query, setQuery] = useState('');
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
+  // Where the search field ends, and whether the page has scrolled past it.
+  const searchBottom = useRef(0);
+  const [pastSearch, setPastSearch] = useState(false);
+  const goToSearch = () => {
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    searchRef.current?.focus();
+  };
   const [category, setCategory] = useState<PlantCategory | null>(null);
   const [need, setNeed] = useState<CareNeedId | null>(null);
   const { plants: searched, allPlants, loading, error, offline, reload } = usePlants(query);
@@ -77,66 +86,85 @@ export default function PlantCatalogScreen() {
     </View>
   );
   return (
-    // Only the search row (the second child) stays in place while the rest scrolls.
-    <ScrollView
-      style={[styles.container, { paddingTop: top }]}
-      stickyHeaderIndices={[1]}
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ paddingBottom: tabBarSpace }}
-    >
-      <View>
-        <Text accessibilityRole="header" style={styles.title}>
-          Plant Catalog
-        </Text>
-        <Text style={styles.subtitle}>
-          {allPlants.length} {allPlants.length === 1 ? 'plant' : 'plants'} to explore
-        </Text>
-      </View>
-      <View style={styles.search}>
-        <SearchInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search by name or species"
-        />
-      </View>
+    <View style={[styles.container, { paddingTop: top }]}>
       <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.chipScroll}
-        contentContainerStyle={styles.chips}
+        ref={scrollRef}
+        testID="catalog-scroll"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: tabBarSpace }}
+        scrollEventThrottle={16}
+        onScroll={(e) => setPastSearch(e.nativeEvent.contentOffset.y > searchBottom.current)}
       >
-        {[null, ...CATEGORIES].map((c) => {
-          const selected = category === c;
-          const label = c ? CATEGORY_LABELS[c] : 'All';
-          return (
-            <Pressable
-              key={label}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              accessibilityState={{ selected }}
-              onPress={() => setCategory(c)}
-              style={[styles.chip, selected && styles.selected]}
-            >
-              <Text style={[styles.chipText, selected && styles.selectedText]}>{label}</Text>
-            </Pressable>
-          );
-        })}
+        <View>
+          <Text accessibilityRole="header" style={styles.title}>
+            Plant Catalog
+          </Text>
+          <Text style={styles.subtitle}>
+            {allPlants.length} {allPlants.length === 1 ? 'plant' : 'plants'} to explore
+          </Text>
+        </View>
+        <View
+          style={styles.search}
+          onLayout={(e) =>
+            (searchBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height)
+          }
+        >
+          <SearchInput
+            inputRef={searchRef}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search by name or species"
+          />
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipScroll}
+          contentContainerStyle={styles.chips}
+        >
+          {[null, ...CATEGORIES].map((c) => {
+            const selected = category === c;
+            const label = c ? CATEGORY_LABELS[c] : 'All';
+            return (
+              <Pressable
+                key={label}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{ selected }}
+                onPress={() => setCategory(c)}
+                style={[styles.chip, selected && styles.selected]}
+              >
+                <Text style={[styles.chipText, selected && styles.selectedText]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        {header}
+        {loading ? (
+          <LoadingState message="Loading plants" />
+        ) : error ? (
+          <ErrorState message="Could not load plants." offline={offline} onRetry={reload} />
+        ) : sorted.length === 0 ? (
+          <EmptyState
+            icon="search-outline"
+            message={filtering ? 'No plants match your search' : 'No plants available yet'}
+            hint={filtering ? 'Try a different name or filter.' : undefined}
+          />
+        ) : (
+          sorted.map((plant) => <PlantRow key={plant.id} plant={plant} onPress={openPlant} />)
+        )}
       </ScrollView>
-      {header}
-      {loading ? (
-        <LoadingState message="Loading plants" />
-      ) : error ? (
-        <ErrorState message="Could not load plants." offline={offline} onRetry={reload} />
-      ) : sorted.length === 0 ? (
-        <EmptyState
-          icon="search-outline"
-          message={filtering ? 'No plants match your search' : 'No plants available yet'}
-          hint={filtering ? 'Try a different name or filter.' : undefined}
-        />
-      ) : (
-        sorted.map((plant) => <PlantRow key={plant.id} plant={plant} onPress={openPlant} />)
-      )}
-    </ScrollView>
+      {pastSearch ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Search plants"
+          onPress={goToSearch}
+          style={[styles.searchButton, { bottom: tabBarSpace - 8 }]}
+        >
+          <Ionicons name="search" size={24} color={palette.onAccent} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 const createStyles = (palette: Palette) =>
@@ -144,8 +172,22 @@ const createStyles = (palette: Palette) =>
     container: { flex: 1, paddingHorizontal: 16 },
     title: { fontSize: 26, fontWeight: '800', marginTop: 8 },
     subtitle: { fontSize: 14, opacity: 0.7, marginTop: 2 },
-    // Opaque, so the content scrolling under the pinned search row does not show through.
-    search: { paddingTop: 12, paddingBottom: 4, backgroundColor: palette.background },
+    search: { paddingTop: 12, paddingBottom: 4 },
+    searchButton: {
+      position: 'absolute',
+      right: 16,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: palette.accent,
+      elevation: 4,
+      shadowColor: '#000',
+      shadowOpacity: 0.25,
+      shadowRadius: 4,
+      shadowOffset: { width: 0, height: 2 },
+    },
     chipScroll: { flexGrow: 0, flexShrink: 0, marginTop: 12 },
     chips: { gap: 8, paddingBottom: 4 },
     chip: {
