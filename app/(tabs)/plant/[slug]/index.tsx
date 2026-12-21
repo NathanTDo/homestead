@@ -82,9 +82,23 @@ export default function PlantDetailsScreen() {
         <View style={styles.hero}>
           <PlantImage plant={plant} size={200} />
         </View>
-        <PlantDetailsTabs value={tab} onChange={setTab} />
+        {crop ? <PlantDetailsTabs value={tab} onChange={setTab} /> : null}
         <FadeIn key={tab}>
-          {tab === 'Information' ? (
+          {crop && tab === 'Your Progress' ? (
+            <View style={styles.stack}>
+              <Text style={styles.added}>
+                {crop.status === 'active' ? 'Schedule created' : 'In your garden'}
+              </Text>
+              {crop.status === 'active' && crop.planting_date ? (
+                <Text style={styles.note}>Planting on {formatDate(crop.planting_date)}</Text>
+              ) : (
+                <Button
+                  title="Set up schedule"
+                  onPress={() => router.push(`/plant/${plant.slug}/select-template`)}
+                />
+              )}
+            </View>
+          ) : (
             <View style={styles.stack}>
               <Text accessibilityRole="header" style={styles.name}>
                 {plant.name}
@@ -93,28 +107,15 @@ export default function PlantDetailsScreen() {
               {plant.description ? (
                 <Text style={styles.description}>{plant.description}</Text>
               ) : null}
+              <PlantCareContent guidelines={guidelines ?? []} templates={templates} />
+              <PlantFeaturesContent templates={templates} />
             </View>
-          ) : tab === 'Plant Care' ? (
-            <PlantCareContent guidelines={guidelines ?? []} templates={templates} />
-          ) : (
-            <PlantFeaturesContent templates={templates} />
           )}
         </FadeIn>
       </ScrollView>
       <View style={[styles.actions, { paddingBottom: Math.max(bottom, 16) + 20 }]}>
         {crop ? (
           <>
-            <Text style={styles.added}>
-              {crop.status === 'active' ? 'Schedule created' : 'In your garden'}
-            </Text>
-            {crop.status === 'active' && crop.planting_date ? (
-              <Text style={styles.note}>Planting on {formatDate(crop.planting_date)}</Text>
-            ) : (
-              <Button
-                title="Set up schedule"
-                onPress={() => router.push(`/plant/${plant.slug}/select-template`)}
-              />
-            )}
             <Button title="Remove" variant="link" onPress={confirmRemove} loading={busy} />
           </>
         ) : (

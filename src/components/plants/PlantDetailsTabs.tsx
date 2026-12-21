@@ -3,7 +3,7 @@ import { Animated, Pressable, StyleSheet } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { type Palette, useThemedStyles } from '@/theme';
 
-export const DETAIL_TABS = ['Information', 'Plant Care', 'Features'] as const;
+export const DETAIL_TABS = ['Your Progress', 'Information'] as const;
 export type DetailTab = (typeof DETAIL_TABS)[number];
 
 interface Props {

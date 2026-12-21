@@ -65,16 +65,14 @@ beforeEach(() => {
 });
 
 describe('PlantDetailsScreen', () => {
-  it('shows the plant, switches tabs, and adds it to the garden', async () => {
+  it('shows all information without tabs, and adds it to the garden', async () => {
     await render(<PlantDetailsScreen />);
     expect(await screen.findByText('A leafy green.')).toBeTruthy();
     expect(await screen.findByText('60 days')).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Plant Care' }));
     expect(await screen.findByText('Every 2–3 days')).toBeTruthy();
-
-    await fireEvent.press(screen.getByRole('tab', { name: 'Features' }));
     expect(await screen.findByText('Day 55 to day 90')).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Add to Garden' }));
     expect(mockAddCrop).toHaveBeenCalledWith('p1');
@@ -86,8 +84,14 @@ describe('PlantDetailsScreen', () => {
   it('replaces Add to Garden when the plant is already added', async () => {
     mockCrops = [{ id: 'c', plant_id: 'p1', status: 'planned', planting_date: null }];
     await render(<PlantDetailsScreen />);
-    expect(await screen.findByText('In your garden')).toBeTruthy();
+    expect(await screen.findByText('A leafy green.')).toBeTruthy();
+    expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityState?.selected)).toEqual([
+      false,
+      true,
+    ]);
     expect(screen.queryByRole('button', { name: 'Add to Garden' })).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Your Progress' }));
+    expect(await screen.findByText('In your garden')).toBeTruthy();
   });
 });
 
