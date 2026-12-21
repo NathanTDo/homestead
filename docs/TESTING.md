@@ -221,6 +221,10 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
   zone changes, the signup week, other users' data, forged completer or date, future timestamps.
 - Manual: the card on a phone in both looks, and a completion around midnight after changing the
   phone's time zone.
+### Plant progress tab
+- Automated: `tests/features/cropOverview.test.ts` (growth %, timeline, care progress, harvest countdown, upcoming tasks), `tests/ui/plantDetailsScreen.test.tsx` (tabs only when added, progress overview, ticking a task, latest note).
+- Not automated: the `crop_notes` migration and its RLS (no integration test yet), adding a note, Mark as Complete, and how the screen looks. Check these by hand.
+
 ## Known gaps
 
 - Only the calendar, plants, home and profile screens have render tests. The other screens are checked by hand.

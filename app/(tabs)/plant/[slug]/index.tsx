@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, EmptyState, ErrorState, LoadingState } from '@/components/common';
 import {
   AddToGardenButton,
+  CropProgress,
   FadeIn,
   PlantAttributeGrid,
   PlantCareContent,
@@ -15,13 +16,58 @@ import {
   type DetailTab,
 } from '@/components/plants';
 import { Text, View } from '@/components/Themed';
-import { MAX_ACTIVE_CROPS, canAddCrop, describeCropError } from '@/features/crops';
+import { MAX_ACTIVE_CROPS, canAddCrop, describeCropError, useCropProgress } from '@/features/crops';
 import { useFarm } from '@/features/farm';
 import { plantAttributes, usePlant } from '@/features/plants';
 import { usePlantGuidelines } from '@/features/plants/guidelineHooks';
 import { useTemplates } from '@/features/templates';
 import { formatDate } from '@/utils/dates';
 import { type Palette, useThemedStyles } from '@/theme';
+import type { FarmCrop, Plant } from '@/types';
+
+/** The progress tab: schedule status for a planned crop, the full overview once it is scheduled. */
+function ProgressTab({
+  plant,
+  crop,
+  onComplete,
+}: {
+  plant: Plant;
+  crop: FarmCrop;
+  onComplete: () => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const router = useRouter();
+  const { overview, today, notes, toggleTask, addNote } = useCropProgress(crop.id);
+  if (crop.status === 'active' && overview) {
+    return (
+      <CropProgress
+        plant={plant}
+        overview={overview}
+        today={today}
+        notes={notes}
+        onToggleTask={toggleTask}
+        onViewAll={() => router.push('/calendar')}
+        onAddNote={addNote}
+        onComplete={onComplete}
+      />
+    );
+  }
+  return (
+    <View style={styles.stack}>
+      <Text style={styles.added}>
+        {crop.status === 'active' ? 'Schedule created' : 'In your garden'}
+      </Text>
+      {crop.status === 'active' && crop.planting_date ? (
+        <Text style={styles.note}>Planting on {formatDate(crop.planting_date)}</Text>
+      ) : (
+        <Button
+          title="Set up schedule"
+          onPress={() => router.push(`/plant/${plant.slug}/select-template`)}
+        />
+      )}
+    </View>
+  );
+}
 
 export default function PlantDetailsScreen() {
   const styles = useThemedStyles(createStyles);
@@ -71,6 +117,13 @@ export default function PlantDetailsScreen() {
     ]);
   }
 
+  function confirmComplete() {
+    if (!plant || !crop) return;
+    Alert.alert('Mark as complete?', `${plant.name} will be archived. Its task history is kept.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Complete', onPress: () => run(() => removeCrop(crop.id)) },
+    ]);
+  }
   return (
     <View style={styles.screen}>
       <PlantDetailsHeader
@@ -85,19 +138,7 @@ export default function PlantDetailsScreen() {
         {crop ? <PlantDetailsTabs value={tab} onChange={setTab} /> : null}
         <FadeIn key={tab}>
           {crop && tab === 'Your Progress' ? (
-            <View style={styles.stack}>
-              <Text style={styles.added}>
-                {crop.status === 'active' ? 'Schedule created' : 'In your garden'}
-              </Text>
-              {crop.status === 'active' && crop.planting_date ? (
-                <Text style={styles.note}>Planting on {formatDate(crop.planting_date)}</Text>
-              ) : (
-                <Button
-                  title="Set up schedule"
-                  onPress={() => router.push(`/plant/${plant.slug}/select-template`)}
-                />
-              )}
-            </View>
+            <ProgressTab plant={plant} crop={crop} onComplete={confirmComplete} />
           ) : (
             <View style={styles.stack}>
               <Text accessibilityRole="header" style={styles.name}>

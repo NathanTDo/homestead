@@ -9,3 +9,4 @@ export { FadeIn, PlantDetailsTabs } from './PlantDetailsTabs';
 export type { DetailTab } from './PlantDetailsTabs';
 export { GardenPlantCard } from './GardenPlantCard';
 export { GardenProgressCard } from './GardenProgressCard';
+export { CropProgress } from './CropProgress';

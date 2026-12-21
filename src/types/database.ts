@@ -174,3 +174,10 @@ export interface WeeklyStreak {
   /** The best run of successful weeks so far. Not shown in the app yet. */
   longest_streak: number;
 }
+/** A short growth note a farm member keeps on a crop. */
+export interface CropNote {
+  id: string;
+  farm_crop_id: string;
+  body: string;
+  created_at: string;
+}
