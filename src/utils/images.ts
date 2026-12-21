@@ -6,7 +6,10 @@ import type { ImageSourcePropType } from 'react-native';
  *   garlic: require('../../assets/images/garlic.png'),
  * Plants without an entry show a colored tile with the plant's first letter instead.
  */
-const plantImages: Record<string, ImageSourcePropType> = {};
+const plantImages: Record<string, ImageSourcePropType> = {
+  'bok-choy': require('../../assets/images/bok-choy.jpg'),
+  arugula: require('../../assets/images/arugula.jpg'),
+};
 
 export function getPlantImage(imageKey: string | null | undefined): ImageSourcePropType | null {
   if (!imageKey) return null;
