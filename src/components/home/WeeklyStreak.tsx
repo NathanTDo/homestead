@@ -7,14 +7,13 @@ import type { WeeklyStreak as WeeklyStreakData } from '@/types';
 import { SectionCard } from './SectionCard';
 
 /**
- * The home screen's first section: the weekly streak, this week's progress and one marker per
+ * The home screen's first section: the weekly streak, one marker per
  * day. A done day shows a check, others show their letter, and today has a thick ring, so no
  * state depends on color alone.
  */
 export function WeeklyStreak({ streak }: { streak: WeeklyStreakData }) {
   const palette = usePalette();
   const styles = useThemedStyles(createStyles);
-  const count = streak.active_dates.length;
   const weeks = streak.current_streak;
   return (
     <SectionCard title="Weekly Streak">
@@ -27,9 +26,6 @@ export function WeeklyStreak({ streak }: { streak: WeeklyStreakData }) {
             accessibilityElementsHidden
           />
           <Text style={styles.weeks}>{weeks === 1 ? '1 week streak' : `${weeks} week streak`}</Text>
-          <Text style={styles.progress}>
-            {count}/{streak.target} days
-          </Text>
         </View>
         <View style={styles.days}>
           {weekDays(streak).map((day) => (
@@ -60,7 +56,6 @@ const createStyles = (palette: Palette) =>
     body: { backgroundColor: 'transparent', paddingVertical: 12, gap: 12 },
     summary: { backgroundColor: 'transparent', flexDirection: 'row', alignItems: 'center', gap: 8 },
     weeks: { flex: 1, fontSize: 18, fontWeight: '600', color: palette.sectionBodyText },
-    progress: { fontSize: 16, fontWeight: '600', color: palette.sectionBodyText },
     days: {
       backgroundColor: 'transparent',
       flexDirection: 'row',

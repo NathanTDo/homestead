@@ -8,3 +8,4 @@ export { careActivities, plantAttributes, seasonHarvestLines, wateringLines } fr
 export type { PlantAttribute } from './details';
 export { CARE_NEEDS, CATEGORY_LABELS, describeCare, filterCatalog } from './catalog';
 export type { CareNeedId } from './catalog';
+export { daysUntil, filterBySeason, gardenProgress } from './garden';

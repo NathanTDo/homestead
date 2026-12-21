@@ -13,10 +13,10 @@ const streak = (extra: Partial<Data> = {}): Data => ({
 });
 
 describe('WeeklyStreak', () => {
-  it('shows the streak, the progress and the message', async () => {
+  it('shows the streak and the message, without a days count', async () => {
     await render(<WeeklyStreak streak={streak()} />);
     expect(screen.getByText('2 week streak')).toBeTruthy();
-    expect(screen.getByText('3/4 days')).toBeTruthy();
+    expect(screen.queryByText(/\d\/\d days/)).toBeNull();
     expect(screen.getByText('One more active day to extend your streak!')).toBeTruthy();
   });
 
@@ -31,7 +31,6 @@ describe('WeeklyStreak', () => {
   it('uses the singular for one week and shows an empty week', async () => {
     await render(<WeeklyStreak streak={streak({ current_streak: 1, active_dates: [] })} />);
     expect(screen.getByText('1 week streak')).toBeTruthy();
-    expect(screen.getByText('0/4 days')).toBeTruthy();
     expect(screen.getByLabelText('Tuesday, no activity')).toBeTruthy();
   });
 

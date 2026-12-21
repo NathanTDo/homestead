@@ -1,6 +1,5 @@
 export { PlantRow } from './PlantRow';
 export { PlantImage } from './PlantImage';
-export { CollectionPlantCard } from './CollectionPlantCard';
 export { SortMenu } from './SortMenu';
 export { AddToGardenButton } from './AddToGardenButton';
 export { PlantAttributeGrid } from './PlantAttributeGrid';
@@ -8,3 +7,5 @@ export { PlantCareContent, PlantFeaturesContent } from './PlantDetailContent';
 export { PlantDetailsHeader } from './PlantDetailsHeader';
 export { FadeIn, PlantDetailsTabs } from './PlantDetailsTabs';
 export type { DetailTab } from './PlantDetailsTabs';
+export { GardenPlantCard } from './GardenPlantCard';
+export { GardenProgressCard } from './GardenProgressCard';
