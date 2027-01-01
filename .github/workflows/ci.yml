@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the run still in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Type check, lint, format and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format
+        run: npm run format:check
+
+      # Date code must pass in every zone (docs/TESTING.md).
+      - name: Unit tests (UTC)
+        run: npm test -- --ci
+        env:
+          TZ: UTC
+
+      - name: Unit tests (Pacific/Auckland)
+        run: npm test -- --ci
+        env:
+          TZ: Pacific/Auckland
+
+  database:
+    name: Integration and security tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # 3.1.0 asks for a PostgREST image that no longer exists. Keep this in step with your local CLI.
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+
+      # A fresh, throwaway local stack on the runner: migrations and seed.sql are applied here.
+      # It never connects to the hosted project, and no secrets are needed.
+      - name: Start local Supabase
+        run: supabase start
+
+      - name: Serve Edge Functions
+        run: |
+          nohup supabase functions serve > functions.log 2>&1 &
+          # Ready once the function answers at all (401 without a token is fine).
+          for _ in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:54321/functions/v1/generate-schedule || true)
+            if [ "$code" != "000" ] && [ "$code" != "502" ] && [ "$code" != "503" ]; then
+              echo "Functions ready (HTTP $code)"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Edge Functions did not start"
+          cat functions.log
+          exit 1
+
+      # globalSetup reads the URL and keys from `supabase status` and refuses non-local hosts.
+      - name: Integration and security tests
+        run: npm run test:db -- --ci
+
+      - name: Edge Function log
+        if: failure()
+        run: cat functions.log || true

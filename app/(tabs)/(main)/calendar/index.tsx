@@ -85,7 +85,10 @@ export default function CalendarScreen() {
   // Each grid also shows days of the neighboring months, so its tasks come from the loaded months around it.
   const { farPrevious, previous: before, current: now, next: after, farNext } = pages;
   const allTasks = useMemo(() => new Map([...before, ...now, ...after]), [before, now, after]);
-  const previousTasks = useMemo(() => new Map([...farPrevious, ...before, ...now]), [farPrevious, before, now]);
+  const previousTasks = useMemo(
+    () => new Map([...farPrevious, ...before, ...now]),
+    [farPrevious, before, now],
+  );
   const nextTasks = useMemo(() => new Map([...now, ...after, ...farNext]), [now, after, farNext]);
   const previousWeeks = useMemo(() => buildMonthGrid(previousMonth), [month]); // eslint-disable-line react-hooks/exhaustive-deps
   const currentWeeks = useMemo(() => buildMonthGrid(month), [month]);

@@ -60,6 +60,7 @@
     "web": "expo start --web",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json}\"",
     "test": "jest",
     "test:db": "jest -c jest.integration.config.js --runInBand",
     "test:integration": "jest -c jest.integration.config.js --runInBand tests/integration",
