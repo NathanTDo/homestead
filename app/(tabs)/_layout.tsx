@@ -11,7 +11,12 @@ export default function TabLayout() {
         <Stack.Screen name="profile" />
         <Stack.Screen
           name="plant/[slug]/select-template"
-          options={{ headerShown: true, title: 'Choose a Season' }}
+          options={{
+            headerShown: true,
+            title: 'Choose a Season',
+            // Plant details has no title, so the default back label would be its route name.
+            headerBackButtonDisplayMode: 'minimal',
+          }}
         />
       </Stack>
     </FarmProvider>
