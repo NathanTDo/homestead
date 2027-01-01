@@ -1,11 +1,7 @@
 /**
- * The app's colors, in two looks. The light look is the standard: a light background with dark
- * green cards and a bright green accent. The dark look is a deep green background with cream
- * cards, and can be chosen in settings. Read the
- * current palette with `usePalette()` from `@/theme`, and build styles with `useThemedStyles()`.
+ * The app's colors. There is one look: a light background with dark green cards and a bright
+ * green accent. Read it with `usePalette()` from `@/theme`, and build styles with `useThemedStyles()`.
  */
-export type ThemeMode = 'dark' | 'light';
-
 export interface Palette {
   /** Screen background. */
   background: string;
@@ -80,48 +76,8 @@ export interface Palette {
   overlay: string;
 }
 
-export const darkPalette: Palette = {
-  background: '#1E5130',
-  surface: '#143D24',
-  onSurface: '#F1F6EA',
-  panel: '#143D24',
-  card: '#E4EDD6',
-  cardText: '#143D24',
-  cardTextMuted: 'rgba(20, 61, 36, 0.4)',
-  cardDivider: 'rgba(20, 61, 36, 0.2)',
-  cardTrack: 'rgba(20, 61, 36, 0.15)',
-  cardAccent: '#143D24',
-  nav: '#E4EDD6',
-  navIcon: '#143D24',
-  navSelected: '#143D24',
-  navSelectedIcon: '#F1F6EA',
-  calendarFrame: 'transparent',
-  calendarFrameText: '#F1F6EA',
-  calendarFrameBorder: 'rgba(241, 246, 234, 0.3)',
-  calendarInside: '#E4EDD6',
-  calendarInsideText: '#143D24',
-  // One cream card: the label and the body share the card colors.
-  sectionLabel: '#E4EDD6',
-  sectionLabelText: '#143D24',
-  sectionBody: '#E4EDD6',
-  sectionBodyText: '#143D24',
-  sectionBodyLine: 'rgba(20, 61, 36, 0.15)',
-  sectionBodyAccent: '#143D24',
-  sectionItem: 'rgba(20, 61, 36, 0.07)',
-  sectionItemText: '#143D24',
-  sectionItemTrack: 'rgba(20, 61, 36, 0.15)',
-  link: '#E6EFD9',
-  text: '#F1F6EA',
-  textMuted: 'rgba(241, 246, 234, 0.65)',
-  border: 'rgba(241, 246, 234, 0.3)',
-  accent: '#E6EFD9',
-  onAccent: '#143D24',
-  danger: '#FFB4AB',
-  overlay: 'rgba(0, 0, 0, 0.5)',
-};
-
 /**
- * The light look: a light background with dark green cards and a bright green accent. The main
+ * The light look, the only one: a light background with dark green cards and a bright green accent. The main
  * colors come from the project owner's scheme (background, cards, navigation, accent, and the
  * primary and secondary text on cards).
  */
@@ -168,5 +124,3 @@ export const lightPalette: Palette = {
   danger: '#B3261E',
   overlay: 'rgba(0, 0, 0, 0.4)',
 };
-
-export const PALETTES: Record<ThemeMode, Palette> = { dark: darkPalette, light: lightPalette };

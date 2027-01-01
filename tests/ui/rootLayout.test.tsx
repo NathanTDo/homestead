@@ -29,7 +29,6 @@ jest.mock('expo-router', () => {
     return null;
   };
   return {
-    DarkTheme: { colors: {} },
     DefaultTheme: { colors: {} },
     ThemeProvider: function ThemeProvider({ children }: { children: React.ReactNode }) {
       return children;
