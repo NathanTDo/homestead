@@ -9,25 +9,19 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, FormField } from '@/components/common';
+import { Button } from '@/components/common';
 import { Text, View } from '@/components/Themed';
 import { PRIVACY_POLICY_URL } from '@/constants/links';
 import * as authRepository from '@/repositories/authRepository';
-import { type Palette, usePalette, useThemeMode, useThemedStyles } from '@/theme';
+import { type Palette, usePalette, useThemedStyles } from '@/theme';
 import { useAuth } from '@/features/auth';
 import { useFarm } from '@/features/farm';
-import {
-  describeLocationError,
-  MAX_LOCATION_LENGTH,
-  validateLocation,
-} from '@/features/onboarding';
 
 /**
  * The user's own page: who they are, how they are doing, and their settings (farm location,
- * dark mode, sign out). Streaks are planned, so for now it keeps a place for them. It is pushed
+ * sign out). Streaks are planned, so for now it keeps a place for them. It is pushed
  * over the tabs from the home screen button, so swiping back or the back button returns there.
  */
 export default function ProfileScreen() {
@@ -35,34 +29,12 @@ export default function ProfileScreen() {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { mode, setMode } = useThemeMode();
   const { profile, session, signOut } = useAuth();
-  const { farm, setLocation } = useFarm();
+  const { farm } = useFarm();
 
   const email = profile?.email ?? session?.user.email ?? '';
   const name = profile?.display_name?.trim() || email;
   const initial = name.charAt(0).toUpperCase();
-  const saved = farm.location ?? '';
-  const [draft, setDraft] = useState(saved);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
-  const changed = draft.trim() !== saved;
-  const saveLocation = async () => {
-    const invalid = validateLocation(draft);
-    if (invalid) return setMessage({ text: invalid, isError: true });
-    setSaving(true);
-    setMessage(null);
-    try {
-      await setLocation(draft);
-      setDraft(draft.trim());
-      setMessage({ text: 'Location saved.', isError: false });
-    } catch (error) {
-      setMessage({ text: describeLocationError(error), isError: true });
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const [deleting, setDeleting] = useState(false);
   const deleteAccount = async () => {
     setDeleting(true);
@@ -124,49 +96,18 @@ export default function ProfileScreen() {
             <Text style={styles.streakHint}>Coming soon. Your streak will show here.</Text>
           </View>
         </View>
-        <View style={styles.location}>
-          <FormField
-            label="Farm location"
-            value={draft}
-            onChangeText={(text) => {
-              setDraft(text);
-              setMessage(null);
-            }}
-            placeholder="Zip code or city, e.g. 94103"
-            maxLength={MAX_LOCATION_LENGTH}
-            autoCapitalize="words"
-            autoCorrect={false}
-            returnKeyType="done"
-            onSubmitEditing={changed ? saveLocation : undefined}
-          />
-          {message ? (
-            <Text
-              accessibilityRole={message.isError ? 'alert' : undefined}
-              style={message.isError ? styles.error : styles.success}
-            >
-              {message.text}
-            </Text>
-          ) : null}
-          <Button
-            title="Save location"
-            onPress={saveLocation}
-            loading={saving}
-            disabled={!changed}
-          />
-        </View>
-        <View style={styles.appearance}>
-          <View style={styles.appearanceText}>
-            <Text style={styles.appearanceTitle}>Dark mode</Text>
-            <Text style={styles.appearanceHint}>A dark green background with cream boxes.</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Farm location, ${farm.location ?? 'not set'}. Change`}
+          onPress={() => router.push('/location')}
+          style={styles.location}
+        >
+          <View style={styles.locationText}>
+            <Text style={styles.locationLabel}>Farm location</Text>
+            <Text numberOfLines={1}>{farm.location ?? 'Not set'}</Text>
           </View>
-          <Switch
-            accessibilityLabel="Dark mode"
-            value={mode === 'dark'}
-            onValueChange={(on) => setMode(on ? 'dark' : 'light')}
-            trackColor={{ false: palette.border, true: palette.accent }}
-            thumbColor={mode === 'dark' ? palette.onAccent : palette.panel}
-          />
-        </View>
+          <Ionicons name="chevron-forward" size={22} color={palette.text} />
+        </Pressable>
         <View style={styles.actions}>
           <Button
             title="Privacy policy"
@@ -214,13 +155,19 @@ const createStyles = (palette: Palette) =>
       borderRadius: 16,
       backgroundColor: palette.card,
     },
-    location: { marginTop: 24 },
-    error: { color: palette.danger, marginBottom: 12 },
-    success: { opacity: 0.8, marginBottom: 12 },
-    appearance: { marginTop: 24, flexDirection: 'row', alignItems: 'center', gap: 12 },
-    appearanceText: { flex: 1 },
-    appearanceTitle: { fontSize: 16, fontWeight: '600' },
-    appearanceHint: { fontSize: 13, opacity: 0.6, marginTop: 2 },
+    location: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      marginTop: 24,
+      padding: 14,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: palette.border,
+      backgroundColor: palette.panel,
+    },
+    locationText: { backgroundColor: 'transparent', flex: 1 },
+    locationLabel: { fontSize: 14, fontWeight: '600', marginBottom: 2 },
     actions: { marginTop: 24 },
     streakText: { backgroundColor: 'transparent', flex: 1 },
     streakTitle: { fontSize: 18, fontWeight: '600', color: palette.cardText },

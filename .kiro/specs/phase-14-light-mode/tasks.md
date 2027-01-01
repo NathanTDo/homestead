@@ -33,4 +33,11 @@
 
 ## 5. Possible Follow-ups
 
-- [ ] 5.1 Follow the phone's light and dark setting
+- [ ] 5.1 ~~Follow the phone's light and dark setting~~ (dropped: the dark look was removed)
+
+## 6. Dark Look Removed
+
+- [x] 6.1 Remove the dark palette, `ThemeMode`, `setMode`, theme storage and the switch on the profile screen
+- [x] 6.2 Use `DefaultTheme`, status bar `dark` and the light date picker
+- [x] 6.3 Update the theme tests and add a test that the profile screen has no dark mode switch
+- [ ] 6.4 Check on a phone set to dark mode that the app, alerts, keyboard and date pickers stay light

@@ -1,5 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, EmptyState, ErrorState, LoadingState } from '@/components/common';
@@ -18,6 +18,7 @@ import {
 import { Text, View } from '@/components/Themed';
 import { MAX_ACTIVE_CROPS, canAddCrop, describeCropError, useCropProgress } from '@/features/crops';
 import { useFarm } from '@/features/farm';
+import { usePlantPhotos } from '@/features/photos';
 import { plantAttributes, usePlant } from '@/features/plants';
 import { usePlantGuidelines } from '@/features/plants/guidelineHooks';
 import { useTemplates } from '@/features/templates';
@@ -38,6 +39,15 @@ function ProgressTab({
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { overview, today, notes, toggleTask, addNote } = useCropProgress(crop.id);
+  const { count, refresh: refreshPhotos } = usePlantPhotos(plant.id);
+  // Back from the gallery, the count may have changed. The first focus is covered by the load.
+  const hasFocusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (hasFocusedOnce.current) refreshPhotos();
+      hasFocusedOnce.current = true;
+    }, [refreshPhotos]),
+  );
   if (crop.status === 'active' && overview) {
     return (
       <CropProgress
@@ -49,6 +59,8 @@ function ProgressTab({
         onViewAll={() => router.push('/calendar')}
         onAddNote={addNote}
         onComplete={onComplete}
+        photoCount={count}
+        onOpenPhotos={() => router.push(`/plant/${plant.slug}/photos`)}
       />
     );
   }
@@ -78,7 +90,7 @@ export default function PlantDetailsScreen() {
   const { crops, addCrop, removeCrop } = useFarm();
   const { templates } = useTemplates(plant?.id ?? null);
   const { data: guidelines } = usePlantGuidelines(plant?.id ?? null);
-  const [tab, setTab] = useState<DetailTab>('Information');
+  const [picked, setPicked] = useState<DetailTab | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -95,6 +107,8 @@ export default function PlantDetailsScreen() {
   }
 
   const crop = crops.find((c) => c.plant_id === plant.id);
+  // Until the user picks a tab, a plant in the collection opens on its progress (crops may load late).
+  const tab: DetailTab = crop ? (picked ?? 'Your Progress') : 'Information';
   const full = !canAddCrop(crops.length);
 
   async function run(action: () => Promise<void>) {
@@ -135,7 +149,7 @@ export default function PlantDetailsScreen() {
         <View style={styles.hero}>
           <PlantImage plant={plant} size={200} />
         </View>
-        {crop ? <PlantDetailsTabs value={tab} onChange={setTab} /> : null}
+        {crop ? <PlantDetailsTabs value={tab} onChange={setPicked} /> : null}
         <FadeIn key={tab}>
           {crop && tab === 'Your Progress' ? (
             <ProgressTab plant={plant} crop={crop} onComplete={confirmComplete} />

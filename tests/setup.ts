@@ -36,3 +36,7 @@ jest.mock('react-native-reanimated/src/css/native/proxy', () => ({
   setCSSEventHandler: () => {},
 }));
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
+
+// Jest does not load .env. Suites that import the Supabase client only need these to exist; no test calls the network.
+process.env.EXPO_PUBLIC_SUPABASE_URL ??= 'http://127.0.0.1:54321';
+process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??= 'test-anon-key';

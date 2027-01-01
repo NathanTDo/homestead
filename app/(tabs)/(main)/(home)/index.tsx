@@ -12,11 +12,17 @@ import {
   WeeklyStreak,
 } from '@/components/home';
 import { TaskPopupModal } from '@/components/tasks';
-import { WeatherWidget } from '@/components/weather';
+import { WeatherCard } from '@/components/weather';
 import { useFarm } from '@/features/farm';
 import { usePlantSortMode, usePlants, useSortContext, useSortedPlants } from '@/features/plants';
 import { useWeeklyStreak } from '@/features/streak';
-import { usePlantProgress, useTodaysTasks } from '@/features/tasks';
+import {
+  usePlantProgress,
+  UPCOMING_TASK_FETCH,
+  useTodaysTasks,
+  useUpcomingTasks,
+} from '@/features/tasks';
+import type { WateringTask } from '@/features/weather';
 import type { CalendarTask, Plant } from '@/types';
 
 interface TaskNotice {
@@ -33,6 +39,9 @@ export default function HomeScreen() {
   const { allPlants, loading, error, offline, reload } = usePlants('');
   const daily = useTodaysTasks();
   const refreshDaily = daily.refresh;
+  // Tomorrow's tasks, for the watering advice on the weather card.
+  const upcoming = useUpcomingTasks(UPCOMING_TASK_FETCH);
+  const refreshUpcoming = upcoming.refresh;
   const { progressByPlant, refresh: refreshProgress } = usePlantProgress();
   const streak = useWeeklyStreak();
   const refreshStreak = streak.refresh;
@@ -58,14 +67,25 @@ export default function HomeScreen() {
     useCallback(() => {
       if (hasFocusedOnce.current) {
         refreshDaily();
+        refreshUpcoming();
         refreshProgress();
         refreshStreak();
       }
       hasFocusedOnce.current = true;
-    }, [refreshDaily, refreshProgress, refreshStreak]),
+    }, [refreshDaily, refreshUpcoming, refreshProgress, refreshStreak]),
   );
 
-  const location = (farm.location ?? '').trim() || null;
+  // Null while loading or when either load failed: the card then shows no advice.
+  const wateringTasks = useMemo<WateringTask[] | null>(() => {
+    if (daily.loading || daily.error || upcoming.loading || upcoming.error) return null;
+    return [...daily.tasks, ...upcoming.tasks]
+      .filter((t) => t.task_type === 'watering' && !t.completed_at)
+      .map((t) => ({
+        plantId: t.plant_id,
+        plantName: t.plant_name,
+        scheduledDate: t.scheduled_date,
+      }));
+  }, [daily.loading, daily.error, daily.tasks, upcoming.loading, upcoming.error, upcoming.tasks]);
 
   const farmPlants = useMemo(
     () =>
@@ -102,7 +122,11 @@ export default function HomeScreen() {
             onCompleteTask={handleCompleteDaily}
           />
         )}
-        <WeatherWidget location={location} />
+        <WeatherCard
+          farm={farm}
+          wateringTasks={wateringTasks}
+          onChangeLocation={() => router.push('/location')}
+        />
         {loading ? (
           <LoadingState fullScreen={false} message="Loading your plants" />
         ) : error ? (
@@ -150,6 +174,7 @@ export default function HomeScreen() {
         onChanged={(saved) => {
           setOpenTask(saved);
           refreshDaily();
+          refreshUpcoming();
           refreshProgress();
           refreshStreak();
         }}

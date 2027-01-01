@@ -1,15 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import ProfileScreen from '../../app/(tabs)/profile';
 import { DailyTasks, GardenPreview } from '../../src/components/home';
-import { WeatherWidget } from '../../src/components/weather';
+import { WeatherCard } from '../../src/components/weather';
 import { FloatingTabBar } from '../../src/components/navigation';
 import { Text } from '../../src/components/Themed';
 import { CalendarGrid, CalendarHeader } from '../../src/components/calendar';
 import { buildMonthGrid } from '../../src/features/calendar/logic';
-import { darkPalette, lightPalette } from '../../src/constants/Colors';
-import { AppThemeProvider, THEME_STORAGE_KEY } from '../../src/theme';
+import { lightPalette } from '../../src/constants/Colors';
+import { AppThemeProvider } from '../../src/theme';
 import type { Plant } from '../../src/types';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn(), back: jest.fn() }) }));
@@ -26,31 +25,20 @@ jest.mock('../../src/features/farm', () => ({
 jest.mock('../../src/repositories/taskRepository', () => ({ getUpcomingTasks: jest.fn() }));
 jest.mock('../../src/services/weather/openMeteo', () => ({
   geocodeLocation: jest.fn(() => new Promise(() => {})),
-  fetchCurrentWeather: jest.fn(),
 }));
 
 const plant = { id: 'k', name: 'Kale', slug: 'kale', image_url: null } as Plant;
 const style = (element: { props: { style?: unknown } }) =>
   StyleSheet.flatten(element.props.style as never) as Record<string, unknown>;
 
-async function renderIn(mode: 'dark' | 'light', ui: React.ReactElement) {
-  await AsyncStorage.setItem(THEME_STORAGE_KEY, mode);
+async function renderIn(ui: React.ReactElement) {
   await render(<AppThemeProvider>{ui}</AppThemeProvider>);
 }
 
-beforeEach(async () => {
-  await AsyncStorage.clear();
-});
-
 describe('light mode', () => {
-  it('Themed text uses the dark text of the light look, and light text in dark', async () => {
-    await renderIn('light', <Text testID="t">hello</Text>);
+  it('Themed text uses the dark text of the light look', async () => {
+    await renderIn(<Text testID="t">hello</Text>);
     expect(style(await screen.findByTestId('t')).color).toBe(lightPalette.text);
-  });
-
-  it('Themed text is light in dark mode', async () => {
-    await renderIn('dark', <Text testID="t">hello</Text>);
-    expect(style(await screen.findByTestId('t')).color).toBe(darkPalette.text);
   });
 
   it('makes the garden card green, with each plant on a cream tile', async () => {
@@ -62,7 +50,7 @@ describe('light mode', () => {
         onViewAll={() => {}}
       />
     );
-    await renderIn('light', ui);
+    await renderIn(ui);
     const title = await screen.findByRole('header', { name: 'Your Garden' });
     expect(style(title).color).toBe(lightPalette.sectionBodyText);
     expect(style(title.parent!).backgroundColor).toBeUndefined();
@@ -76,28 +64,15 @@ describe('light mode', () => {
     const ui = (
       <DailyTasks tasks={[]} today="2026-03-10" onPressTask={() => {}} onCompleteTask={() => {}} />
     );
-    await renderIn('light', ui);
+    await renderIn(ui);
     const title = await screen.findByRole('header', { name: "You're all caught up!" });
     expect(style(title.parent!.parent!.parent!).backgroundColor).toBe('#163D2B');
     expect(style(title).color).toBe(lightPalette.sectionBodyText);
   });
 
-  it('keeps one cream card in dark mode', async () => {
-    const ui = (
-      <GardenPreview
-        plants={[plant]}
-        today="2026-03-10"
-        onPressPlant={() => {}}
-        onViewAll={() => {}}
-      />
-    );
-    await renderIn('dark', ui);
-    const title = await screen.findByRole('header', { name: 'Your Garden' });
-    expect(style(title.parent!.parent!).backgroundColor).toBe(darkPalette.card);
-  });
-
-  it('gives panels the light panel color, so their normal text stays readable', async () => {
-    await renderIn('light', <WeatherWidget location={null} />);
+  it('draws the weather box on the light panel', async () => {
+    const farm = { latitude: null, longitude: null, location: null };
+    await renderIn(<WeatherCard farm={farm} wateringTasks={null} onChangeLocation={() => {}} />);
     const box = await screen.findByLabelText('Weather');
     expect(style(box).backgroundColor).toBe(lightPalette.panel);
   });
@@ -111,7 +86,7 @@ describe('light mode', () => {
       navigateToTab: jest.fn(),
       insets: { top: 0, bottom: 0, left: 0, right: 0 },
     } as unknown as Parameters<typeof FloatingTabBar>[0];
-    await renderIn('light', <FloatingTabBar {...props} />);
+    await renderIn(<FloatingTabBar {...props} />);
     expect(style(await screen.findByTestId('tab-bar')).backgroundColor).toBe(lightPalette.nav);
     expect(style(screen.getByRole('tab', { name: 'Home' })).backgroundColor).toBe(
       lightPalette.navSelected,
@@ -119,30 +94,12 @@ describe('light mode', () => {
   });
 });
 
-describe('dark mode setting', () => {
-  it('is off by default, and turning it on switches to the dark look and saves the choice', async () => {
-    await render(
-      <AppThemeProvider>
-        <ProfileScreen />
-      </AppThemeProvider>,
-    );
-    const toggle = await screen.findByLabelText('Dark mode');
-    expect(toggle.props.value).toBe(false);
-    expect(style(screen.getByRole('header', { name: 'Profile' })).color).toBe(lightPalette.text);
-    await fireEvent(toggle, 'valueChange', true);
-    expect(screen.getByLabelText('Dark mode').props.value).toBe(true);
-    expect(await AsyncStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
-    // The screen's own colors changed with it.
-    expect(style(screen.getByRole('header', { name: 'Profile' })).color).toBe(darkPalette.text);
-  });
-
-  it('shows the switch on when dark mode was saved, and can turn it off again', async () => {
-    await renderIn('dark', <ProfileScreen />);
-    const toggle = await screen.findByLabelText('Dark mode');
-    expect(toggle.props.value).toBe(true);
-    await fireEvent(toggle, 'valueChange', false);
-    expect(await AsyncStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
-    expect(style(screen.getByRole('header', { name: 'Profile' })).color).toBe(lightPalette.text);
+describe('settings', () => {
+  it('has no dark mode switch', async () => {
+    await renderIn(<ProfileScreen />);
+    expect(await screen.findByRole('header', { name: 'Profile' })).toBeTruthy();
+    expect(screen.queryByLabelText('Dark mode')).toBeNull();
+    expect(screen.queryByText('Dark mode')).toBeNull();
   });
 });
 
@@ -150,7 +107,6 @@ describe('calendar colors', () => {
   it('puts the calendar in a dark green frame with a cream inside in the light look', async () => {
     const weeks = buildMonthGrid({ year: 2026, month: 3 });
     await renderIn(
-      'light',
       <>
         <CalendarHeader label="March 2026" onPrevious={() => {}} onNext={() => {}} />
         <CalendarGrid

@@ -20,9 +20,27 @@ interface GeocodingResult {
   latitude: number;
   longitude: number;
   admin1?: string;
+  country?: string;
+  country_code?: string;
+  postcodes?: string[];
+  timezone?: string;
 }
 
-async function getJson<T>(url: string): Promise<T> {
+/** One match from a place search, for the user to choose from. */
+export interface PlaceResult {
+  name: string;
+  /** State or province. */
+  region: string | null;
+  country: string | null;
+  countryCode: string | null;
+  postcodes: string[];
+  latitude: number;
+  longitude: number;
+  /** IANA time zone, e.g. "America/Los_Angeles". */
+  timezone: string | null;
+}
+
+export async function getJson<T>(url: string): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -65,6 +83,42 @@ export async function geocodeLocation(location: string): Promise<GeoPoint | null
   return { name: match.name, latitude: match.latitude, longitude: match.longitude };
 }
 
+/**
+ * Searches places by US zip code ("94103") or by name ("Portland" or "Portland, OR"), best
+ * match first. Returns every match (up to 10) so the user can pick the right one. An empty
+ * list means nothing matched. Malformed entries are dropped.
+ */
+export async function searchPlaces(query: string): Promise<PlaceResult[]> {
+  const text = query.trim();
+  if (text.length < 2) return [];
+  const zip = US_ZIP.exec(text);
+  const params = new URLSearchParams({
+    name: zip ? zip[1] : text,
+    count: '10',
+    language: 'en',
+    format: 'json',
+  });
+  if (zip) params.set('countryCode', 'US');
+  const { results } = await getJson<{ results?: unknown }>(`${GEOCODING_URL}?${params.toString()}`);
+  if (!Array.isArray(results)) return [];
+  return results.flatMap((raw: GeocodingResult) =>
+    typeof raw?.name === 'string' && Number.isFinite(raw.latitude) && Number.isFinite(raw.longitude)
+      ? [
+          {
+            name: raw.name,
+            region: raw.admin1 || null,
+            country: raw.country || null,
+            countryCode: raw.country_code || null,
+            postcodes: Array.isArray(raw.postcodes) ? raw.postcodes.map(String) : [],
+            latitude: raw.latitude,
+            longitude: raw.longitude,
+            timezone: raw.timezone || null,
+          },
+        ]
+      : [],
+  );
+}
+
 interface ForecastResponse {
   daily: {
     time: string[];
@@ -92,58 +146,4 @@ export async function fetchForecast(point: GeoPoint, days = 3): Promise<DailyFor
     lowF: daily.temperature_2m_min[i],
     rainInches: daily.precipitation_sum[i] ?? 0,
   }));
-}
-
-export interface CurrentWeather {
-  temperatureF: number;
-  /** WMO weather code, see describeWeatherCode. */
-  weatherCode: number;
-  isDay: boolean;
-  windMph: number;
-  highF: number;
-  lowF: number;
-  /** Today and the next six days. */
-  days: { date: string; highF: number; lowF: number; weatherCode: number }[];
-}
-
-/** The temperature and sky right now, plus a 7-day outlook (today first), at a point. */
-export async function fetchCurrentWeather(point: GeoPoint): Promise<CurrentWeather> {
-  const params = new URLSearchParams({
-    latitude: String(point.latitude),
-    longitude: String(point.longitude),
-    current: 'temperature_2m,weather_code,is_day,wind_speed_10m',
-    wind_speed_unit: 'mph',
-    daily: 'temperature_2m_max,temperature_2m_min,weather_code',
-    temperature_unit: 'fahrenheit',
-    forecast_days: '7',
-    timezone: 'auto',
-  });
-  const { current, daily } = await getJson<{
-    current: {
-      temperature_2m: number;
-      weather_code: number;
-      is_day: number;
-      wind_speed_10m: number;
-    };
-    daily: {
-      time: string[];
-      temperature_2m_max: number[];
-      temperature_2m_min: number[];
-      weather_code: number[];
-    };
-  }>(`${FORECAST_URL}?${params.toString()}`);
-  return {
-    temperatureF: current.temperature_2m,
-    weatherCode: current.weather_code,
-    isDay: current.is_day === 1,
-    windMph: current.wind_speed_10m,
-    highF: daily.temperature_2m_max[0],
-    lowF: daily.temperature_2m_min[0],
-    days: daily.time.map((date, i) => ({
-      date,
-      highF: daily.temperature_2m_max[i],
-      lowF: daily.temperature_2m_min[i],
-      weatherCode: daily.weather_code[i],
-    })),
-  };
 }

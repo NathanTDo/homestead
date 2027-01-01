@@ -7,7 +7,7 @@ import * as cropRepository from '@/repositories/cropRepository';
 import * as farmRepository from '@/repositories/farmRepository';
 import * as profileRepository from '@/repositories/profileRepository';
 import { isNetworkError } from '@/utils/errors';
-import type { Farm, FarmCrop } from '@/types';
+import type { Farm, FarmCrop, FarmLocation } from '@/types';
 
 interface FarmContextValue {
   farm: Farm;
@@ -21,6 +21,8 @@ interface FarmContextValue {
   refreshCrops: () => Promise<void>;
   /** Saves the farm's location (zip code or place name). An empty string clears it. */
   setLocation: (location: string) => Promise<void>;
+  /** Saves a confirmed location (coordinates and place parts) and updates the farm in state. */
+  setLocationDetails: (location: FarmLocation) => Promise<void>;
 }
 
 interface Loaded {
@@ -33,6 +35,17 @@ interface Loaded {
 
 const ACTIVE_STATUSES: FarmCrop['status'][] = ['planned', 'active'];
 
+/** What update_farm_location does to the structured columns: a text change clears them. */
+const NO_STRUCTURED_LOCATION = {
+  latitude: null,
+  longitude: null,
+  city: null,
+  region: null,
+  postal_code: null,
+  country: null,
+  location_source: null,
+  location_updated_at: null,
+} as const;
 const FarmContext = createContext<FarmContextValue | null>(null);
 
 /**
@@ -118,7 +131,33 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       const saved = await farmRepository.updateFarmLocation(farm.id, location);
       setLoaded((prev) =>
         prev && prev.key === key && prev.farm
-          ? { ...prev, farm: { ...prev.farm, location: saved } }
+          ? { ...prev, farm: { ...prev.farm, ...NO_STRUCTURED_LOCATION, location: saved } }
+          : prev,
+      );
+    },
+    [farm, key],
+  );
+  const setLocationDetails = useCallback(
+    async (location: FarmLocation) => {
+      if (!farm) return;
+      const label = await farmRepository.updateFarmLocationDetails(farm.id, location);
+      setLoaded((prev) =>
+        prev && prev.key === key && prev.farm
+          ? {
+              ...prev,
+              farm: {
+                ...prev.farm,
+                location: label,
+                latitude: location.latitude,
+                longitude: location.longitude,
+                city: location.city,
+                region: location.region,
+                postal_code: location.postalCode,
+                country: location.country,
+                location_source: location.source,
+                location_updated_at: new Date().toISOString(),
+              },
+            }
           : prev,
       );
     },
@@ -146,8 +185,11 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
   }, [userId, refreshProfile]);
 
   const value = useMemo<FarmContextValue | null>(
-    () => (farm ? { farm, crops, addCrop, removeCrop, refreshCrops, setLocation } : null),
-    [farm, crops, addCrop, removeCrop, refreshCrops, setLocation],
+    () =>
+      farm
+        ? { farm, crops, addCrop, removeCrop, refreshCrops, setLocation, setLocationDetails }
+        : null,
+    [farm, crops, addCrop, removeCrop, refreshCrops, setLocation, setLocationDetails],
   );
 
   if (!current) {

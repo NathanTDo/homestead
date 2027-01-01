@@ -1,4 +1,5 @@
-import { PALETTES, darkPalette, lightPalette, type Palette } from '../../src/constants/Colors';
+import * as colors from '../../src/constants/Colors';
+import { lightPalette, type Palette } from '../../src/constants/Colors';
 
 /** WCAG contrast ratio between two "#rrggbb" colors. */
 function contrast(foreground: string, background: string): number {
@@ -12,27 +13,13 @@ function contrast(foreground: string, background: string): number {
 }
 
 describe('palettes', () => {
-  it('has the same colors defined for both looks', () => {
-    expect(Object.keys(lightPalette).sort()).toEqual(Object.keys(darkPalette).sort());
-    for (const palette of Object.values(PALETTES)) {
-      for (const value of Object.values(palette))
-        expect(value).toMatch(/^(#|rgba?\(|transparent$)/);
-    }
+  it('defines every color as a hex, rgb(a) or transparent value', () => {
+    for (const value of Object.values(lightPalette))
+      expect(value).toMatch(/^(#|rgba?\(|transparent$)/);
   });
 
-  it('maps each mode to its palette', () => {
-    expect(PALETTES.dark).toBe(darkPalette);
-    expect(PALETTES.light).toBe(lightPalette);
-  });
-
-  it('keeps the dark look as it was', () => {
-    expect(darkPalette).toMatchObject({
-      background: '#1E5130',
-      card: '#E4EDD6',
-      cardText: '#143D24',
-      text: '#F1F6EA',
-      panel: darkPalette.surface,
-    });
+  it('has no dark look', () => {
+    expect(Object.keys(colors).sort()).toEqual(['lightPalette']);
   });
 
   it('uses the project owner’s scheme for the light look', () => {
@@ -46,33 +33,24 @@ describe('palettes', () => {
     });
   });
 
-  it('keeps the dark look’s tab bars and links as they were', () => {
-    expect(darkPalette.nav).toBe(darkPalette.card);
-    expect(darkPalette.navIcon).toBe(darkPalette.cardText);
-    expect(darkPalette.link).toBe(darkPalette.accent);
+  it('keeps text readable on its background', () => {
+    const p = lightPalette;
+    const pairs: [keyof Palette, keyof Palette][] = [
+      ['text', 'background'],
+      ['text', 'panel'],
+      ['cardText', 'card'],
+      ['onSurface', 'surface'],
+      ['onAccent', 'accent'],
+      ['danger', 'background'],
+      ['cardAccent', 'card'],
+    ];
+    for (const [fg, bg] of pairs) {
+      expect({ pair: `${fg} on ${bg}`, ratio: contrast(p[fg], p[bg]) >= 4.5 }).toEqual({
+        pair: `${fg} on ${bg}`,
+        ratio: true,
+      });
+    }
   });
-
-  it.each(['dark', 'light'] as const)(
-    'keeps text readable on its background in %s mode',
-    (mode) => {
-      const p = PALETTES[mode];
-      const pairs: [keyof Palette, keyof Palette][] = [
-        ['text', 'background'],
-        ['text', 'panel'],
-        ['cardText', 'card'],
-        ['onSurface', 'surface'],
-        ['onAccent', 'accent'],
-        ['danger', 'background'],
-        ['cardAccent', 'card'],
-      ];
-      for (const [fg, bg] of pairs) {
-        expect({ pair: `${fg} on ${bg}`, ratio: contrast(p[fg], p[bg]) >= 4.5 }).toEqual({
-          pair: `${fg} on ${bg}`,
-          ratio: true,
-        });
-      }
-    },
-  );
 
   it('makes the selected tab a cream circle and the calendar a green frame with a cream inside in the light look', () => {
     expect(lightPalette.navSelected).toBe('#F3F5E9');
@@ -83,31 +61,17 @@ describe('palettes', () => {
     expect(lightPalette.calendarInside).toBe('#F3F5E9');
   });
 
-  it('makes home sections all label green with cream tiles in the light look only', () => {
+  it('makes home sections all label green with cream tiles ', () => {
     expect(lightPalette.sectionLabel).toBe(lightPalette.card);
     expect(lightPalette.sectionBody).toBe(lightPalette.sectionLabel);
     expect(lightPalette.sectionItem).toBe('#F3F5E9');
     expect(contrast(lightPalette.sectionItemText, lightPalette.sectionItem)).toBeGreaterThan(4.5);
-    expect(darkPalette.sectionLabel).toBe(darkPalette.card);
-    expect(darkPalette.sectionBody).toBe(darkPalette.card);
-    expect(darkPalette.sectionBodyText).toBe(darkPalette.cardText);
-    expect(darkPalette.sectionItemText).toBe(darkPalette.cardText);
-  });
-
-  it('keeps the dark look’s calendar and selected tab as they were', () => {
-    expect(darkPalette.calendarInside).toBe(darkPalette.card);
-    expect(darkPalette.calendarInsideText).toBe(darkPalette.cardText);
-    expect(darkPalette.calendarFrame).toBe('transparent');
-    expect(darkPalette.calendarFrameText).toBe(darkPalette.text);
-    expect(darkPalette.navSelected).toBe(darkPalette.surface);
-    expect(darkPalette.navSelectedIcon).toBe(darkPalette.onSurface);
   });
 
   it('keeps the selected tab and today circle distinct from the bar and card they sit on', () => {
-    for (const p of Object.values(PALETTES)) {
-      expect(p.surface).not.toBe(p.card);
-      expect(p.navSelected).not.toBe(p.nav);
-      expect(p.surface).not.toBe(p.calendarInside);
-    }
+    const p = lightPalette;
+    expect(p.surface).not.toBe(p.card);
+    expect(p.navSelected).not.toBe(p.nav);
+    expect(p.surface).not.toBe(p.calendarInside);
   });
 });

@@ -4,10 +4,10 @@ import { describeCropError } from '@/features/crops';
 import { useFarm } from '@/features/farm';
 import { usePlant } from '@/features/plants';
 import {
-    describeScheduleError,
-    describeTemplate,
-    harvestWindowText,
-    useTemplates,
+  describeScheduleError,
+  describeTemplate,
+  harvestWindowText,
+  useTemplates,
 } from '@/features/templates';
 import * as cropRepository from '@/repositories/cropRepository';
 import { ScheduleRequestError, generateSchedule } from '@/repositories/scheduleRepository';
@@ -15,16 +15,33 @@ import { useThemedStyles, type Palette } from '@/theme';
 import { formatDate, todayIso, type IsoDate } from '@/utils/dates';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 function capitalize(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+// One scroll container for every state. On iOS "automatic" keeps content below the native header
+// and above the home indicator. Android has no such adjustment, so it gets the bottom inset here.
+function Frame({ children }: { children: React.ReactNode }) {
+  const { bottom } = useSafeAreaInsets();
+  return (
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{
+        flexGrow: 1,
+        paddingBottom: Platform.OS === 'ios' ? 0 : bottom,
+      }}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 export default function SelectTemplateScreen() {
   const styles = useThemedStyles(createStyles);
-  const { bottom } = useSafeAreaInsets();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const { crops, refreshCrops } = useFarm();
@@ -51,56 +68,70 @@ export default function SelectTemplateScreen() {
   const [createdCount, setCreatedCount] = useState<number | null>(null);
 
   if (plantLoading || (plant && templatesLoading)) {
-    return <LoadingState message="Loading growing information" />;
+    return (
+      <Frame>
+        <LoadingState message="Loading growing information" />
+      </Frame>
+    );
   }
   if (plantError || templatesError) {
     return (
-      <ErrorState
-        message="Could not load growing information."
-        offline={plantError ? plantOffline : templatesOffline}
-        onRetry={plantError ? reloadPlant : reloadTemplates}
-      />
+      <Frame>
+        <ErrorState
+          message="Could not load growing information."
+          offline={plantError ? plantOffline : templatesOffline}
+          onRetry={plantError ? reloadPlant : reloadTemplates}
+        />
+      </Frame>
     );
   }
   if (!plant || !crop) {
     return (
-      <EmptyState
-        fullScreen
-        icon="leaf-outline"
-        message="Add this plant to your farm before setting up a schedule"
-      />
+      <Frame>
+        <EmptyState
+          fullScreen
+          icon="leaf-outline"
+          message="Add this plant to your farm before setting up a schedule"
+        />
+      </Frame>
     );
   }
   if (createdCount !== null) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.successTitle}>Schedule created</Text>
-        <Text style={styles.message}>
-          {createdCount} tasks were added for {plant.name}.
-        </Text>
-        <Button title="Back to Plants" onPress={() => router.dismissTo('/plants')} />
-      </View>
+      <Frame>
+        <View style={styles.center}>
+          <Text style={styles.successTitle}>Schedule created</Text>
+          <Text style={styles.message}>
+            {createdCount} tasks were added for {plant.name}.
+          </Text>
+          <Button title="Back to Plants" onPress={() => router.dismissTo('/plants')} />
+        </View>
+      </Frame>
     );
   }
   if (crop.status === 'active') {
     const planted = templates.find((t) => t.id === crop.template_id);
     return (
-      <View style={styles.center}>
-        <Text style={styles.successTitle}>Schedule already created</Text>
-        <Text style={styles.message}>
-          {planted ? `${capitalize(planted.season)} season` : 'Season set'}
-          {crop.planting_date ? `, planting on ${formatDate(crop.planting_date)}` : ''}.
-        </Text>
-      </View>
+      <Frame>
+        <View style={styles.center}>
+          <Text style={styles.successTitle}>Schedule already created</Text>
+          <Text style={styles.message}>
+            {planted ? `${capitalize(planted.season)} season` : 'Season set'}
+            {crop.planting_date ? `, planting on ${formatDate(crop.planting_date)}` : ''}.
+          </Text>
+        </View>
+      </Frame>
     );
   }
   if (templates.length === 0) {
     return (
-      <EmptyState
-        fullScreen
-        icon="leaf-outline"
-        message={`There is no growing information for ${plant.name} yet`}
-      />
+      <Frame>
+        <EmptyState
+          fullScreen
+          icon="leaf-outline"
+          message={`There is no growing information for ${plant.name} yet`}
+        />
+      </Frame>
     );
   }
 
@@ -136,53 +167,55 @@ export default function SelectTemplateScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottom + 16 }]}>
-      <Stack.Screen options={{ title: plant.name }} />
-      <Text accessibilityRole="alert" style={styles.disclaimer}>
-        Illustrative data, not verified. Check these numbers against a local growing guide.
-      </Text>
-      <Text style={styles.heading}>
-        {templates.length === 1 ? 'Growing season' : 'Choose a season'}
-      </Text>
+    <Frame>
+      <View style={styles.content}>
+        <Stack.Screen options={{ title: plant.name }} />
+        <Text accessibilityRole="alert" style={styles.disclaimer}>
+          Illustrative data, not verified. Check these numbers against a local growing guide.
+        </Text>
+        <Text style={styles.heading}>
+          {templates.length === 1 ? 'Growing season' : 'Choose a season'}
+        </Text>
 
-      {templates.map((template) => {
-        const isSelected = selected?.id === template.id;
-        return (
-          <Pressable
-            key={template.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isSelected }}
-            onPress={() => setChosenTemplateId(template.id)}
-            style={[styles.card, isSelected && styles.cardSelected]}
-          >
-            <Text style={styles.season}>{capitalize(template.season)}</Text>
-            {describeTemplate(template).map((line) => (
-              <Text key={line} style={styles.line}>
-                {line}
-              </Text>
-            ))}
-          </Pressable>
-        );
-      })}
+        {templates.map((template) => {
+          const isSelected = selected?.id === template.id;
+          return (
+            <Pressable
+              key={template.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              onPress={() => setChosenTemplateId(template.id)}
+              style={[styles.card, isSelected && styles.cardSelected]}
+            >
+              <Text style={styles.season}>{capitalize(template.season)}</Text>
+              {describeTemplate(template).map((line) => (
+                <Text key={line} style={styles.line}>
+                  {line}
+                </Text>
+              ))}
+            </Pressable>
+          );
+        })}
 
-      <View style={styles.dateSection}>
-        <DateField label="Planting date" value={plantingDate} onChange={setChosenDate} />
-        <Button title="Use today" variant="link" onPress={() => setChosenDate(todayIso())} />
-        {harvest ? <Text style={styles.harvest}>{harvest}</Text> : null}
+        <View style={styles.dateSection}>
+          <DateField label="Planting date" value={plantingDate} onChange={setChosenDate} />
+          <Button title="Use today" variant="link" onPress={() => setChosenDate(todayIso())} />
+          {harvest ? <Text style={styles.harvest}>{harvest}</Text> : null}
+        </View>
+
+        {error ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
+        <Button title="Create schedule" onPress={handleSubmit} loading={busy} disabled={!ready} />
+        {!ready ? (
+          <Text style={styles.hint}>
+            {selected ? 'Choose a planting date to continue.' : 'Choose a season to continue.'}
+          </Text>
+        ) : null}
       </View>
-
-      {error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {error}
-        </Text>
-      ) : null}
-      <Button title="Create schedule" onPress={handleSubmit} loading={busy} disabled={!ready} />
-      {!ready ? (
-        <Text style={styles.hint}>
-          {selected ? 'Choose a planting date to continue.' : 'Choose a season to continue.'}
-        </Text>
-      ) : null}
-    </ScrollView>
+    </Frame>
   );
 }
 
@@ -191,7 +224,7 @@ const createStyles = (palette: Palette) =>
     center: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
     message: { textAlign: 'center', opacity: 0.7 },
     successTitle: { textAlign: 'center', fontSize: 22, fontWeight: 'bold' },
-    content: { padding: 24 },
+    content: { padding: 24, paddingBottom: 40 },
     heading: { fontSize: 20, fontWeight: '600', marginBottom: 12 },
     card: {
       borderWidth: 1,

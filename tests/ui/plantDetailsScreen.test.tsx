@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import PlantDetailsScreen from '../../app/(tabs)/plant/[slug]/index';
 import { plantAttributes } from '../../src/features/plants/details';
 import { addDays, todayIso } from '../../src/utils/dates';
@@ -9,10 +9,18 @@ let mockCrops: { id: string; plant_id: string; status: string; planting_date: st
   [];
 
 const mockBack = jest.fn();
+const mockPush = jest.fn();
+let mockPhotoCount = 0;
+const mockRefreshPhotos = jest.fn();
+let mockFocus: (() => void) | null = null;
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: mockBack }),
+  useRouter: () => ({ push: mockPush, back: mockBack }),
   useLocalSearchParams: () => ({ slug: 'kale' }),
   usePathname: () => '/plant/kale',
+  // Keeps the latest focus effect so a test can play each focus.
+  useFocusEffect: (effect: () => void) => {
+    mockFocus = effect;
+  },
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -28,6 +36,9 @@ jest.mock('../../src/repositories/cropNoteRepository', () => ({
     { id: 'n', farm_crop_id: 'c', body: 'Looking healthy!', created_at: '2026-04-14T10:00:00Z' },
   ]),
   addNote: jest.fn(async () => ({})),
+}));
+jest.mock('../../src/features/photos', () => ({
+  usePlantPhotos: () => ({ count: mockPhotoCount, refresh: mockRefreshPhotos }),
 }));
 jest.mock('../../src/features/farm', () => ({
   useFarm: () => ({ crops: mockCrops, addCrop: mockAddCrop, removeCrop: jest.fn() }),
@@ -74,6 +85,7 @@ jest.mock('../../src/repositories/templateRepository', () => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockCrops = [];
+  mockPhotoCount = 0;
   mockAddCrop.mockResolvedValue(undefined);
 });
 
@@ -97,13 +109,29 @@ describe('PlantDetailsScreen', () => {
   it('replaces Add to Garden when the plant is already added', async () => {
     mockCrops = [{ id: 'c', plant_id: 'p1', status: 'planned', planting_date: null }];
     await render(<PlantDetailsScreen />);
-    expect(await screen.findByText('A leafy green.')).toBeTruthy();
+    expect(await screen.findByText('In your garden')).toBeTruthy();
     expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityState?.selected)).toEqual([
-      false,
       true,
+      false,
     ]);
     expect(screen.queryByRole('button', { name: 'Add to Garden' })).toBeNull();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Your Progress' }));
+    expect(await screen.findByText('In your garden')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Set up schedule' })).toBeTruthy();
+  });
+  it('opens on Your Progress, and keeps Information once the user picks it', async () => {
+    mockCrops = [{ id: 'c', plant_id: 'p1', status: 'planned', planting_date: null }];
+    const { rerender } = await render(<PlantDetailsScreen />);
+    expect(await screen.findByText('In your garden')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Information' }));
+    expect(await screen.findByText('A leafy green.')).toBeTruthy();
+    await rerender(<PlantDetailsScreen />);
+    expect(screen.queryByText('In your garden')).toBeNull();
+  });
+  it('switches to Your Progress when the crop arrives after the first render', async () => {
+    const { rerender } = await render(<PlantDetailsScreen />);
+    expect(await screen.findByText('A leafy green.')).toBeTruthy();
+    mockCrops = [{ id: 'c', plant_id: 'p1', status: 'planned', planting_date: null }];
+    await rerender(<PlantDetailsScreen />);
     expect(await screen.findByText('In your garden')).toBeTruthy();
   });
 });
@@ -120,7 +148,6 @@ describe('progress tab of a scheduled crop', () => {
     );
     mockCrops = [{ id: 'c', plant_id: 'p1', status: 'active', planting_date: day(-10) }];
     await render(<PlantDetailsScreen />);
-    await fireEvent.press(await screen.findByRole('tab', { name: 'Your Progress' }));
     expect(await screen.findByText('50%')).toBeTruthy();
     expect(screen.getByText('Harvest in ~10 days')).toBeTruthy();
     expect(screen.getByText('Looking healthy!')).toBeTruthy();
@@ -128,6 +155,38 @@ describe('progress tab of a scheduled crop', () => {
     expect(
       screen.getByRole('checkbox', { name: /Watering/ }).props.accessibilityState.checked,
     ).toBe(true);
+  });
+});
+describe('photo gallery row', () => {
+  beforeEach(() => {
+    mockTasks.splice(0, mockTasks.length);
+    mockCrops = [{ id: 'c', plant_id: 'p1', status: 'active', planting_date: todayIso() }];
+  });
+  it('shows the photo count and opens the gallery', async () => {
+    mockPhotoCount = 3;
+    await render(<PlantDetailsScreen />);
+    const row = await screen.findByRole('button', { name: 'Photo Gallery, 3 photos' });
+    expect(screen.getByText('Photo Gallery')).toBeTruthy();
+    await fireEvent.press(row);
+    expect(mockPush).toHaveBeenCalledWith('/plant/kale/photos');
+  });
+  it('uses the singular for one photo', async () => {
+    mockPhotoCount = 1;
+    await render(<PlantDetailsScreen />);
+    expect(await screen.findByRole('button', { name: 'Photo Gallery, 1 photo' })).toBeTruthy();
+  });
+});
+describe('photo count freshness', () => {
+  it('refreshes the count when the screen regains focus, not on the first focus', async () => {
+    mockCrops = [{ id: 'c', plant_id: 'p1', status: 'active', planting_date: todayIso() }];
+    mockFocus = null;
+    await render(<PlantDetailsScreen />);
+    await screen.findByText('Photo Gallery');
+    expect(mockRefreshPhotos).not.toHaveBeenCalled();
+    await act(async () => mockFocus?.()); // first focus: the load covers it
+    expect(mockRefreshPhotos).not.toHaveBeenCalled();
+    await act(async () => mockFocus?.()); // back from the gallery
+    expect(mockRefreshPhotos).toHaveBeenCalledTimes(1);
   });
 });
 describe('plantAttributes', () => {

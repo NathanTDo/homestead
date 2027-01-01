@@ -22,18 +22,17 @@ windows and recurring care tasks such as watering and fertilizing.
    the place of dots for maturity and the window's first and last day), a plant filter, a list of
    each day's tasks, and a task page where you can mark planting, watering, fertilizing and similar tasks
    done. Tap a day on the green bar to see its harvest window and what the bar stands for.
-6. **Home tab:** a weather box showing the current temperature, sky and today's high and low for
-   your farm's location, and a "Your Plants" section with three of your plants, each with a
+6. **Home tab:** a weather card for your farm's location (current temperature, sky, rain chances and a
+   watering suggestion), and a "Your Plants" section with three of your plants, each with a
    progress bar (not filled yet), plus "View all" and "Show more", and an "Upcoming Tasks" section
    with your next three tasks (tap "See more" for up to ten) and a "See calendar" button. Tapping a task opens a popup with its
    details and a "Mark completed" button that crosses it off. The home features and what is
    planned next are listed in `.kiro/specs/phase-9-home-feed/features.md`.
 7. **Settings:** opened from the cog at the top right of the Home tab. It shows your name, farm,
-   farm location (zip code or city, which you can change), a **Dark mode** switch and sign out.
-   The app's standard look is a light background with dark green boxes and a bright green accent.
-   Dark mode switches to a dark green background with cream boxes. The choice is remembered. The
-   bottom of the app has floating bars: a pill with the Home, Calendar and Plants tabs, and a
-   round Profile button.
+   farm location (opens a screen to use your current location or search a ZIP code or city) and
+   sign out. The app always uses a light background with dark green boxes and a bright green
+   accent. The bottom of the app has floating bars: a pill with the Home, Calendar and Plants
+   tabs, and a round Profile button.
 8. **Profile tab:** your name and farm, with a place for your streak (coming soon).
 
 ## Tech stack

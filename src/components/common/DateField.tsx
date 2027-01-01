@@ -9,7 +9,7 @@ import {
   todayIso,
   type IsoDate,
 } from '@/utils/dates';
-import { type Palette, usePalette, useThemedStyles, useThemeMode } from '@/theme';
+import { type Palette, usePalette, useThemedStyles } from '@/theme';
 
 interface DateFieldProps {
   label: string;
@@ -30,7 +30,6 @@ export function DateField({
   placeholder = 'Choose a date',
 }: DateFieldProps) {
   const palette = usePalette();
-  const { mode } = useThemeMode();
   const styles = useThemedStyles(createStyles);
   const [iosOpen, setIosOpen] = useState(false);
   const pickerValue = localDateFromIso(value ?? todayIso());
@@ -69,7 +68,7 @@ export function DateField({
           value={pickerValue}
           mode="date"
           display="inline"
-          themeVariant={mode}
+          themeVariant="light"
           accentColor={palette.accent}
           minimumDate={MIN_DATE}
           maximumDate={MAX_DATE}

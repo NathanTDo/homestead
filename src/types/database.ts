@@ -33,10 +33,33 @@ export interface Profile {
   updated_at: string;
 }
 
+/** Where a saved farm location came from. */
+export type LocationSource = 'device' | 'zip' | 'search';
+/** A confirmed farm location. The farm stores it in the structured location columns. */
+export interface FarmLocation {
+  latitude: number;
+  longitude: number;
+  city: string | null;
+  /** State or province. */
+  region: string | null;
+  postalCode: string | null;
+  country: string | null;
+  source: LocationSource;
+}
 export interface Farm {
   id: string;
   name: string;
+  /** A label such as "Sacramento, CA", or the text the user typed. */
   location: string | null;
+  /** The structured location columns are null until a location is confirmed. */
+  latitude: number | null;
+  longitude: number | null;
+  city: string | null;
+  region: string | null;
+  postal_code: string | null;
+  country: string | null;
+  location_source: LocationSource | null;
+  location_updated_at: string | null;
   farming_method: string;
   created_by: string;
   created_at: string;

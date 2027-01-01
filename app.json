@@ -49,6 +49,18 @@
             "node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf"
           ]
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Homestead uses your location only when you choose to set your farm's location from where you are."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Homestead needs access to your photos so you can add pictures of your plants. Photos stay on your device."
+        }
       ]
     ],
     "experiments": {

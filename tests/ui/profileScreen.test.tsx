@@ -2,7 +2,7 @@ import { Alert } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import ProfileScreen from '../../app/(tabs)/profile';
 
-const mockSetLocation = jest.fn();
+const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockSignOut = jest.fn();
 const mockDeleteAccount = jest.fn();
@@ -13,7 +13,7 @@ jest.mock('expo-web-browser', () => ({
 jest.mock('../../src/repositories/authRepository', () => ({
   deleteAccount: () => mockDeleteAccount(),
 }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, push: mockPush }) }));
 let mockLocation: string | null = '94103';
 let mockProfile: { email: string; display_name: string | null } | null = {
   email: 'ann@example.com',
@@ -23,10 +23,7 @@ jest.mock('../../src/features/auth', () => ({
   useAuth: () => ({ profile: mockProfile, session: null, signOut: mockSignOut }),
 }));
 jest.mock('../../src/features/farm', () => ({
-  useFarm: () => ({
-    farm: { name: 'Sunny Acres', location: mockLocation },
-    setLocation: mockSetLocation,
-  }),
+  useFarm: () => ({ farm: { name: 'Sunny Acres', location: mockLocation } }),
 }));
 
 beforeEach(() => {
@@ -34,11 +31,9 @@ beforeEach(() => {
   mockSignOut.mockResolvedValue(undefined);
   mockDeleteAccount.mockResolvedValue(undefined);
   mockLocation = '94103';
-  mockSetLocation.mockResolvedValue(undefined);
   mockProfile = { email: 'ann@example.com', display_name: 'Ann Lee' };
 });
 
-const save = () => screen.getByRole('button', { name: 'Save location' });
 describe('ProfileScreen', () => {
   it('shows the title, the user’s name with an initial, and the farm', async () => {
     await render(<ProfileScreen />);
@@ -53,43 +48,34 @@ describe('ProfileScreen', () => {
     expect(screen.getByText('ann@example.com')).toBeTruthy();
     expect(screen.getByText('A', { includeHiddenElements: true })).toBeTruthy();
   });
+  it('has no dark mode or appearance setting', async () => {
+    await render(<ProfileScreen />);
+    expect(screen.queryByLabelText('Dark mode')).toBeNull();
+    expect(screen.queryByText(/dark/i)).toBeNull();
+  });
+
   it('keeps a place for the upcoming streak', async () => {
     await render(<ProfileScreen />);
     expect(screen.getByRole('header', { name: 'Streak' })).toBeTruthy();
     expect(screen.getByText('Coming soon. Your streak will show here.')).toBeTruthy();
   });
-  it('shows the saved location and disables Save until it changes', async () => {
+  it('shows the saved location as a row that opens the location screen', async () => {
     await render(<ProfileScreen />);
-    expect(screen.getByLabelText('Farm location').props.value).toBe('94103');
-    expect(save().props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText('94103')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^Farm location, 94103/ }));
+    expect(mockPush).toHaveBeenCalledWith('/location');
   });
-  it('saves a changed location', async () => {
+  it('says when no location is set, and still opens the location screen', async () => {
+    mockLocation = null;
     await render(<ProfileScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Farm location'), ' Portland, OR ');
-    await fireEvent.press(save());
-    expect(mockSetLocation).toHaveBeenCalledWith(' Portland, OR ');
-    expect(await screen.findByText('Location saved.')).toBeTruthy();
+    expect(screen.getByText('Not set')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^Farm location, not set/ }));
+    expect(mockPush).toHaveBeenCalledWith('/location');
   });
-  it('can clear the location', async () => {
+  it('no longer has a free text location field or a Save location button', async () => {
     await render(<ProfileScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Farm location'), '');
-    await fireEvent.press(save());
-    expect(mockSetLocation).toHaveBeenCalledWith('');
-  });
-  it('shows an error and keeps the text when saving fails', async () => {
-    mockSetLocation.mockRejectedValue(new Error('farm_not_found'));
-    await render(<ProfileScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Farm location'), '97201');
-    await fireEvent.press(save());
-    expect(await screen.findByText('Only the farm owner can change the location.')).toBeTruthy();
-    expect(screen.getByLabelText('Farm location').props.value).toBe('97201');
-  });
-  it('rejects a location that is too long without calling the server', async () => {
-    await render(<ProfileScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Farm location'), 'x'.repeat(101));
-    await fireEvent.press(save());
-    expect(await screen.findByText(/100 characters or fewer/)).toBeTruthy();
-    expect(mockSetLocation).not.toHaveBeenCalled();
+    expect(screen.queryByPlaceholderText(/Zip code or city/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save location' })).toBeNull();
   });
   it('has a sign out button', async () => {
     await render(<ProfileScreen />);

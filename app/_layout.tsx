@@ -1,7 +1,7 @@
 import '../global.css';
 import { PortalHost } from '@rn-primitives/portal';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo } from 'react';
@@ -11,15 +11,7 @@ import 'react-native-reanimated';
 
 import { Button, ErrorState, LoadingState } from '@/components/common';
 import { View } from '@/components/Themed';
-import {
-  AppThemeProvider,
-  FONT_ASSETS,
-  type Palette,
-  type ThemeMode,
-  usePalette,
-  useThemeMode,
-  useThemedStyles,
-} from '@/theme';
+import { AppThemeProvider, FONT_ASSETS, type Palette, usePalette, useThemedStyles } from '@/theme';
 import { AuthProvider, useAuth } from '@/features/auth';
 
 export {
@@ -57,13 +49,12 @@ export default function RootLayout() {
   );
 }
 
-// Colors for screen backgrounds, headers and the tab bar, for the current look.
-function buildNavigationTheme(palette: Palette, mode: ThemeMode): Theme {
-  const base = mode === 'dark' ? DarkTheme : DefaultTheme;
+// Colors for screen backgrounds, headers and the tab bar.
+function buildNavigationTheme(palette: Palette): Theme {
   return {
-    ...base,
+    ...DefaultTheme,
     colors: {
-      ...base.colors,
+      ...DefaultTheme.colors,
       primary: palette.accent,
       background: palette.background,
       card: palette.panel,
@@ -75,8 +66,7 @@ function buildNavigationTheme(palette: Palette, mode: ThemeMode): Theme {
 }
 function RootLayoutNav() {
   const palette = usePalette();
-  const { mode } = useThemeMode();
-  const navigationTheme = useMemo(() => buildNavigationTheme(palette, mode), [palette, mode]);
+  const navigationTheme = useMemo(() => buildNavigationTheme(palette), [palette]);
   const styles = useThemedStyles(createStyles);
   const { route, refreshProfile, signOut, profileOffline: offline } = useAuth();
 
@@ -87,7 +77,7 @@ function RootLayoutNav() {
 
   return (
     <ThemeProvider value={navigationTheme}>
-      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style="dark" />
       {route === 'loading' ? (
         // Shown while the session and profile load, so the screen is never blank.
         <View style={[styles.fullScreen, { backgroundColor: palette.background }]}>

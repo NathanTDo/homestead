@@ -273,7 +273,7 @@ describe('weekly streak', () => {
       expect(error).not.toBeNull();
     });
 
-    it('ignores completer and day values sent by the client', async () => {
+    it('rejects completer and day values sent by the client', async () => {
       const mine = await setup();
       const other = await setup();
       const task = await insertTask(admin, mine.cropId, {
@@ -289,14 +289,14 @@ describe('weekly streak', () => {
           completed_local_date: '1999-01-01',
         })
         .eq('id', task.id);
-      expect(error).toBeNull();
+      // The task update restriction (20261130) rejects forged fields instead of ignoring them.
+      expect(error?.message).toBe('Only completed_at can be changed on a task');
       const { data: row } = await admin
         .from('growing_tasks')
-        .select('completed_by, completed_local_date')
+        .select('completed_at, completed_by, completed_local_date')
         .eq('id', task.id)
         .single();
-      expect(row!.completed_by).toBe(mine.user.id);
-      expect(row!.completed_local_date).not.toBe('1999-01-01');
+      expect(row).toEqual({ completed_at: null, completed_by: null, completed_local_date: null });
     });
 
     it('clamps a completion time in the future', async () => {

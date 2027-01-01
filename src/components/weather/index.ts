@@ -1,1 +1,1 @@
-export { WeatherWidget } from './WeatherWidget';
+export { WeatherCard } from './WeatherCard';

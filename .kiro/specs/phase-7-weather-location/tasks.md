@@ -21,14 +21,14 @@
 ## 3. Weather Service
 
 - [x] 3.1 Add `geocodeLocation` (US zip code and place name, state preference)
-- [x] 3.2 Add `fetchCurrentWeather` (current temperature, weather code, today's high and low)
+- [x] 3.2 Add `fetchCurrentWeather` (current temperature, weather code, today's high and low). Removed later: the forecast card replaced its only caller
 - [x] 3.3 Add `fetchForecast` and the band and rain logic in `features/weather/logic.ts` for later reminders
 - [x] 3.4 Add the 10 second request timeout
 - [x] 3.5 Add `describeWeatherCode`
 
 ## 4. Home Screen Widget
 
-- [x] 4.1 Add the `useLocalWeather` hook
+- [x] 4.1 Add the `useLocalWeather` hook. Removed later with `fetchCurrentWeather`
 - [x] 4.2 Add `WeatherWidget` with loading, no location, not found and error states
 - [x] 4.3 Lay out the home tab with the widget in the right half
 - [x] 4.5 Replace the navigation header with a bold "Home" title that matches the calendar
@@ -48,6 +48,24 @@
 - [x] 6.2 Update the README (features, structure, database, limitations)
 - [x] 6.3 Update `docs/TESTING.md`
 
-## 7. Deferred
+## 7. Structured Location and Forecast (update)
 
-- [ ] 7.1 Daily reminders feature (own spec): use the guidelines table, `logic.ts` and the weather service to build a daily reminder list
+- [x] 7.1 Migration `20261203000000_farm_structured_location.sql` written (not yet applied by this task)
+- [x] 7.2 `Farm` and `FarmLocation` types, `farmRepository.updateFarmLocationDetails`, `FarmProvider.setLocationDetails`
+- [x] 7.3 `features/location`: permission state, device location, result mapping
+- [x] 7.4 `searchPlaces` in `openMeteo.ts`
+- [x] 7.5 `fetchFarmForecast` and `parseForecast`
+- [x] 7.6 Forecast cache and `useFarmWeather`
+- [x] 7.7 `wateringAdvice`
+- [x] 7.8 Unit tests; integration tests written, not run
+- [ ] 7.9 Apply the migration and run `npm run test:db`
+- [x] 7.10 Home weather card, location screen, and use of `wateringAdvice` on Home (Phase 2)
+  - [x] 7.10.1 `WeatherCard` replaces `WeatherWidget`; `usePlantsGuidelines`
+  - [x] 7.10.2 `useLocationSetup` and `app/(tabs)/location.tsx`
+  - [x] 7.10.3 Profile: location row replaces the free-text field
+  - [x] 7.10.4 Tests: `ui/weatherCard`, `ui/locationScreen`, `ui/homeScreen`, `ui/profileScreen`, `routeGroups`
+- [ ] 7.11 Check the permission flow on a real iOS and Android device
+
+## 8. Deferred
+
+- [ ] 8.1 Daily reminders feature (own spec): use the guidelines table, `logic.ts` and the weather service to build a daily reminder list

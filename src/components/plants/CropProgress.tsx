@@ -24,6 +24,8 @@ interface Props {
   onViewAll: () => void;
   onAddNote: (body: string) => Promise<void>;
   onComplete: () => void;
+  photoCount: number;
+  onOpenPhotos: () => void;
 }
 /** The progress tab of a plant in the user's garden. */
 export function CropProgress({
@@ -35,6 +37,8 @@ export function CropProgress({
   onViewAll,
   onAddNote,
   onComplete,
+  photoCount,
+  onOpenPhotos,
 }: Props) {
   const palette = usePalette();
   const styles = useThemedStyles(createStyles);
@@ -203,6 +207,17 @@ export function CropProgress({
           <Button title="Save note" variant="link" onPress={saveNote} loading={saving} />
         ) : null}
       </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Photo Gallery, ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`}
+        onPress={onOpenPhotos}
+        style={[styles.card, styles.galleryRow]}
+      >
+        <Ionicons name="images-outline" size={22} color={palette.cardText} />
+        <Text style={styles.galleryLabel}>Photo Gallery</Text>
+        <Text style={styles.muted}>{photoCount}</Text>
+        <Ionicons name="chevron-forward" size={18} color={palette.cardTextMuted} />
+      </Pressable>
       <Button title="Mark as Complete" onPress={onComplete} />
     </View>
   );
@@ -274,5 +289,7 @@ const createStyles = (palette: Palette) =>
       color: palette.cardText,
       backgroundColor: palette.cardTrack,
     },
+    galleryRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
+    galleryLabel: { flex: 1, fontSize: 15, fontWeight: '600', color: palette.cardText },
     error: { color: palette.cardText, fontSize: 12 },
   });

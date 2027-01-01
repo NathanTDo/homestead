@@ -1,6 +1,6 @@
 # Requirements: Phase 14 — Light Mode
 
-The light look became the standard look of the app. The original dark look stays available as a setting.
+The light look became the standard look of the app. The dark look was later removed: the app has one look, and the phone's dark mode does not change it.
 
 ## 1. The Light Look
 
@@ -25,7 +25,7 @@ Text on the light background shall be dark green (`#163D2B`). Text on the accent
 
 ### REQ-003: Panels and Fields
 
-Panels that hold normal text (the weather box, plant tiles, text fields, date fields, search, the day list sheet and screen headers) shall use a light panel color in the light look, with dark text. In the dark look they shall be the same dark green as before.
+Panels that hold normal text (the weather box, plant tiles, text fields, date fields, search, the day list sheet and screen headers) shall use a light panel color with dark text.
 
 ### REQ-004: Errors
 
@@ -33,28 +33,18 @@ Error text shall be a dark red that is readable on cream.
 
 ### REQ-005: Contrast
 
-In both looks the text colors shall have a contrast ratio of at least 4.5 to 1 against the color they sit on, for: text on the background, text on a panel, card text on a card, text on the dark accent, text on the accent, error text on the background, the progress bar fill on a card, secondary text on a card, links on the background and on a panel, and tab icons on the tab bar.
+The text colors shall have a contrast ratio of at least 4.5 to 1 against the color they sit on, for: text on the background, text on a panel, card text on a card, text on the dark accent, text on the accent, error text on the background, the progress bar fill on a card, secondary text on a card, links on the background and on a panel, and tab icons on the tab bar.
 
-### REQ-006: The Dark Look Is Unchanged
+### REQ-006: No Dark Look
 
-The dark look shall look the way it did before this phase, including the cream calendar card and the dark green selected-tab circle.
+The dark look, the "Dark mode" switch, the saved choice and the mode switching code were removed. The phone's light or dark setting shall not change the app.
 
 ### REQ-007: System Parts
 
-The status bar shall have dark icons in the light look and light icons in the dark look. The navigation header and the date picker shall follow the chosen look.
-
-## 2. The Setting
-
-### REQ-008: Dark Mode Switch
-
-The light look shall be the standard. The settings screen shall have a "Dark mode" switch with a short explanation. It shall be off by default, and turning it on or off shall change the whole app at once, without a restart.
-
-### REQ-009: Remembered
-
-The choice shall be saved on the device and restored on the next launch. The app shall not flash the wrong look while starting. If the saved value is missing or not a valid look, or storage fails, the light look shall be used. A choice saved before the light look became the standard is kept.
+The status bar shall have dark icons. The navigation header uses the light navigation theme. The iOS date picker is forced to the light variant.
 
 ## 3. Out of Scope
 
-- Following the phone's light and dark setting automatically.
+- Any dark look, or following the phone's light and dark setting.
 - A choice per account. The choice is kept on the device.
 - Changing the splash screen color, or the native keyboard appearance.
