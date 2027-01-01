@@ -1,5 +1,5 @@
 // Matches `minimum_password_length` in supabase/config.toml.
-export const MIN_PASSWORD_LENGTH = 6;
+export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_DISPLAY_NAME_LENGTH = 50;
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;

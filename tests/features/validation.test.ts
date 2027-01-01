@@ -13,14 +13,14 @@ describe('validateSignIn', () => {
 
 describe('validateSignUp', () => {
   it('accepts valid input', () => {
-    expect(validateSignUp('a@b.co', 'secret1', 'Sam')).toBeNull();
+    expect(validateSignUp('a@b.co', 'secret12', 'Sam')).toBeNull();
   });
   it('requires a name, trimmed, within the length limit', () => {
-    expect(validateSignUp('a@b.co', 'secret1', '   ')).toMatch(/name/i);
-    expect(validateSignUp('a@b.co', 'secret1', 'x'.repeat(51))).toMatch(/50/);
+    expect(validateSignUp('a@b.co', 'secret12', '   ')).toMatch(/name/i);
+    expect(validateSignUp('a@b.co', 'secret12', 'x'.repeat(51))).toMatch(/50/);
   });
-  it('requires a valid email and a password of at least 6 characters', () => {
-    expect(validateSignUp('bad', 'secret1', 'Sam')).toMatch(/email/i);
-    expect(validateSignUp('a@b.co', '12345', 'Sam')).toMatch(/6/);
+  it('requires a valid email and a password of at least 8 characters', () => {
+    expect(validateSignUp('bad', 'secret12', 'Sam')).toMatch(/email/i);
+    expect(validateSignUp('a@b.co', '1234567', 'Sam')).toMatch(/8/);
   });
 });

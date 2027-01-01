@@ -351,6 +351,11 @@ Rules worth knowing, all in `supabase/migrations/`:
 The home tab shows the weather for the farm's location. The app looks the location up (a US zip code
 or a place name) and fetches the weather from [Open-Meteo](https://open-meteo.com), which needs no
 API key. Its free tier is for non-commercial use only. The text of the location is sent to Open-Meteo.
+
+**Decision (D4):** the app stays on Open-Meteo's free tier. That is allowed only while the app is
+free, non-commercial and has no ads or purchases. If that changes, a paid Open-Meteo plan or
+another provider is required first.
+
 The weather is fetched each time the home tab loads and is not cached.
 
 `plant_watering_guidelines` holds how often to water each plant in warm (average high of 75°F or more),
@@ -400,37 +405,54 @@ device and any time zone, including across month ends, year ends and leap days. 
 
 ### Supabase backend
 
+Run `npm run test:security` against the local database before pushing.
+
 1. Create a project at [supabase.com](https://supabase.com) and note its **project ref**.
-2. Link and push the schema:
+2. Link it:
 
    ```bash
    supabase login
    supabase link --project-ref <project-ref>
-   supabase db push --dry-run --remote     # preview the migrations
-   supabase db push --remote               # apply them
    ```
 
-3. **Load the catalog.** `db push` does not run `seed.sql`, and the app needs the plants, templates
+3. Preview, then apply the migrations:
+
+   ```bash
+   supabase db push --dry-run --remote
+   supabase db push --remote
+   ```
+
+4. **Load the catalog.** `db push` does not run `seed.sql`, and the app needs the plants, templates
    and care rules. Run the contents of `supabase/seed.sql` in the dashboard's SQL editor. It is safe to
    run more than once (tested). Do not use `db push --include-seed` on production: that flag is meant for
    development and staging projects.
-4. **Deploy the function:**
+5. **Deploy both functions:**
 
    ```bash
    supabase functions deploy generate-schedule
+   supabase functions deploy delete-account
    ```
 
    Hosted functions receive `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`
    automatically, so you set no secrets. Supabase lists the last two as "legacy" key names. If they are
-   ever retired, update `supabase/functions/generate-schedule/index.ts` to use the new key variables.
-   JWT checking is on for this function (`verify_jwt = true` in `config.toml`).
+   ever retired, update the functions in `supabase/functions/` to use the new key variables.
+   JWT checking is on for these functions (`verify_jwt = true` in `config.toml`).
 
-5. **Auth settings.** In the dashboard, under Authentication, turn **off** "Confirm email" for now. The
-   sign-up screen has no "check your email" step. With confirmation on, a new user would be created
-   but never signed in, and the button would keep spinning. Also review the minimum password length.
-6. **Point the app at it.** In the build environment, set `EXPO_PUBLIC_SUPABASE_URL` to
-   `https://<project-ref>.supabase.co` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to the project's publishable
-   (anon) key from the dashboard's API settings.
+6. **Auth settings.** `config.toml` only configures the local stack. Set these in the dashboard,
+   under Authentication:
+   - Providers > Email: minimum password length **8** (the app checks 8 too).
+   - Providers > Email: turn **off** "Confirm email". The sign-up screen has no "check your email"
+     step, so with confirmation on a new user would be created but never signed in.
+   - URL Configuration: set **Site URL** to `homestead://` and add `homestead://` and
+     `homestead://**` to the redirect URLs. Password reset links and Apple/Google sign-in need
+     these to open the app.
+   - Providers > Apple and Google: see [OAuth setup](#oauth-setup).
+   - Supabase's built-in email sender is rate-limited and meant for testing. For real users, set up
+     custom SMTP under Authentication > SMTP Settings.
+7. **Point the app at it.** Set `EXPO_PUBLIC_SUPABASE_URL` to `https://<project-ref>.supabase.co` and
+   `EXPO_PUBLIC_SUPABASE_ANON_KEY` to the project's publishable (anon) key from the dashboard's API
+   settings. For store builds, add both as EAS environment variables (see below). Never use the
+   service role key in the app.
 
 ### Mobile app (Expo Application Services)
 
@@ -438,8 +460,8 @@ The app is not set up for store builds yet. Before the first build:
 
 1. Create an [Expo account](https://expo.dev/signup) and install the build tool:
    `npm install --global eas-cli`, then `eas login`.
-2. Run `eas build:configure`. This creates `eas.json`, which does not exist yet.
-3. In `app.json`, set a unique `ios.bundleIdentifier` and `android.package` (neither is set today).
+2. `eas.json` exists. Replace its `TODO` submit values with your Apple IDs.
+3. In `app.json`, replace the `com.TODO.homestead` `ios.bundleIdentifier` with an id you own, and set `android.package` if you ship on Android.
 4. Add the two `EXPO_PUBLIC_` variables as
    [EAS environment variables](https://docs.expo.dev/eas/environment-variables) so builds can reach
    your hosted project.
@@ -455,6 +477,59 @@ The app is not set up for store builds yet. Before the first build:
 
 For testing on your own device, a [development build](https://docs.expo.dev/develop/development-builds/introduction)
 (`npx expo install expo-dev-client`) is easier than a store build.
+
+## OAuth setup
+
+The login and sign-up screens offer **Continue with Apple** and **Continue with Google** next to
+email and password. Apple's App Review Guideline 4.8 requires Sign in with Apple whenever Google
+sign-in is offered, so both ship together. The app opens the provider's page in a browser sheet
+(`expo-web-browser`), Supabase finishes the sign-in and redirects to `homestead://auth-callback` with
+the tokens, and a new user then goes through onboarding like an email user. No native module is
+needed, so `app.json` has no `usesAppleSignIn`. Both providers are off until you do the steps below.
+The real round trip needs these credentials and a device, so it is not covered by automated tests.
+
+Run migration `20261201000000_oauth_display_name.sql` (`supabase db push`) so the profile name is
+copied from the provider's `full_name`. Apple sends the name only on the first sign-in, and users can
+hide their email.
+
+**Apple (Apple Developer account, developer.apple.com > Certificates, Identifiers & Profiles)**
+1. Identifiers > App IDs: open your app's ID and tick **Sign in with Apple**. Save.
+2. Identifiers > **+** > **Services IDs**: create one (for example `com.yourcompany.homestead.web`).
+   Open it, tick **Sign in with Apple**, click **Configure**. Set the Primary App ID to your app,
+   Domains to `<project-ref>.supabase.co`, Return URL to
+   `https://<project-ref>.supabase.co/auth/v1/callback`. Save.
+3. Keys > **+**: tick **Sign in with Apple**, configure it with your app ID, register, and download the
+   `.p8` file (you can download it once). Note the **Key ID**. Your **Team ID** is under Membership
+   details.
+4. Apple's client secret is a JWT signed with that key and expires after 6 months at most. Generate
+   it from the Team ID, Key ID, Services ID and `.p8` (the Supabase docs link a generator, or use
+   `supabase`'s guide: Auth > Social Login > Apple). Set a calendar reminder to renew it.
+5. Supabase dashboard > Authentication > **Providers** > **Apple**: enable, set **Client IDs** to the
+   Services ID and your app's bundle ID (comma separated), paste the generated secret, save.
+
+**Google (console.cloud.google.com)**
+1. Pick or create a project. APIs & Services > **OAuth consent screen**: set it up (External), add
+   the scopes `email`, `profile`, `openid`, and publish it.
+2. APIs & Services > **Credentials** > **Create credentials** > **OAuth client ID**, Application type
+   **Web application**. Under Authorized redirect URIs add
+   `https://<project-ref>.supabase.co/auth/v1/callback`. Create, then copy the Client ID and secret.
+3. Supabase dashboard > Authentication > **Providers** > **Google**: enable, paste the Client ID and
+   Client Secret, save.
+
+**Redirect URLs.** Supabase dashboard > Authentication > **URL Configuration** > Redirect URLs: add
+`homestead://**`. Without it the browser sheet never returns to the app.
+
+**Local stack.** `supabase/config.toml` has `[auth.external.apple]` and `[auth.external.google]`,
+both `enabled = false`. To try one locally, set `enabled = true`, `client_id`, and export
+`SUPABASE_AUTH_EXTERNAL_APPLE_SECRET` / `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` before
+`supabase start`. Never commit secrets.
+
+**Account deletion and Apple.** Guideline 5.1.1(v) expects the app to revoke the user's Sign in with
+Apple token when the account is deleted. The `delete-account` function only calls Supabase's
+`auth.admin.deleteUser`, which does not call Apple. This is not implemented yet. It needs the
+Apple refresh token (saved at sign-in from the session's `provider_refresh_token`), the Apple
+client secret above as a function secret, and a call to `https://appleid.apple.com/auth/revoke`
+before the user is deleted.
 
 ## Troubleshooting
 
@@ -475,8 +550,6 @@ For testing on your own device, a [development build](https://docs.expo.dev/deve
 - The growing data is placeholder data (see above).
 - Schedules are generated once per crop. There is no regeneration or editing of a schedule.
 - Sign-up has no email confirmation step, so email confirmation must be off.
-- A signed-in user can edit the fields of their own tasks through the API, not just mark them done. The
-  app only changes the completed time. A database rule could restrict this.
 - The MVP supports one farm per user and has no push notifications.
 - The weather widget needs a farm location and a connection. The weather is in °F and is not cached.
 - Only the calendar and plants screens have render tests. The other screens are checked by hand.

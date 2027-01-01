@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,6 +14,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, FormField } from '@/components/common';
 import { Text, View } from '@/components/Themed';
+import { PRIVACY_POLICY_URL } from '@/constants/links';
+import * as authRepository from '@/repositories/authRepository';
 import { type Palette, usePalette, useThemeMode, useThemedStyles } from '@/theme';
 import { useAuth } from '@/features/auth';
 import { useFarm } from '@/features/farm';
@@ -58,6 +62,28 @@ export default function ProfileScreen() {
       setSaving(false);
     }
   };
+
+  const [deleting, setDeleting] = useState(false);
+  const deleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await authRepository.deleteAccount();
+    } catch {
+      setDeleting(false);
+      return Alert.alert('Could not delete account', 'Check your connection and try again.');
+    }
+    // The account is gone, so a failed sign out only leaves a stale local session.
+    await signOut().catch(() => undefined);
+  };
+  const confirmDelete = () =>
+    Alert.alert(
+      'Delete account?',
+      'This permanently deletes your account, farm, crops and tasks. It cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: deleteAccount },
+      ],
+    );
 
   return (
     <KeyboardAvoidingView
@@ -142,7 +168,18 @@ export default function ProfileScreen() {
           />
         </View>
         <View style={styles.actions}>
+          <Button
+            title="Privacy policy"
+            variant="link"
+            onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}
+          />
           <Button title="Sign out" onPress={signOut} />
+          <Button
+            title="Delete account"
+            variant="link"
+            onPress={confirmDelete}
+            loading={deleting}
+          />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

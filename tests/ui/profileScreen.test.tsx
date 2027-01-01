@@ -1,8 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import ProfileScreen from '../../app/(tabs)/profile';
 
 const mockSetLocation = jest.fn();
 const mockBack = jest.fn();
+const mockSignOut = jest.fn();
+const mockDeleteAccount = jest.fn();
+const mockOpenBrowser = jest.fn();
+jest.mock('expo-web-browser', () => ({
+  openBrowserAsync: (...a: unknown[]) => mockOpenBrowser(...a),
+}));
+jest.mock('../../src/repositories/authRepository', () => ({
+  deleteAccount: () => mockDeleteAccount(),
+}));
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 let mockLocation: string | null = '94103';
 let mockProfile: { email: string; display_name: string | null } | null = {
@@ -10,7 +20,7 @@ let mockProfile: { email: string; display_name: string | null } | null = {
   display_name: 'Ann Lee',
 };
 jest.mock('../../src/features/auth', () => ({
-  useAuth: () => ({ profile: mockProfile, session: null, signOut: jest.fn() }),
+  useAuth: () => ({ profile: mockProfile, session: null, signOut: mockSignOut }),
 }));
 jest.mock('../../src/features/farm', () => ({
   useFarm: () => ({
@@ -21,6 +31,8 @@ jest.mock('../../src/features/farm', () => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSignOut.mockResolvedValue(undefined);
+  mockDeleteAccount.mockResolvedValue(undefined);
   mockLocation = '94103';
   mockSetLocation.mockResolvedValue(undefined);
   mockProfile = { email: 'ann@example.com', display_name: 'Ann Lee' };
@@ -87,5 +99,54 @@ describe('ProfileScreen', () => {
     await render(<ProfileScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('opens the privacy policy in the browser', async () => {
+    await render(<ProfileScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Privacy policy' }));
+    expect(mockOpenBrowser).toHaveBeenCalledWith('https://TODO-privacy-policy-url');
+  });
+
+  describe('delete account', () => {
+    const confirm = async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      await render(<ProfileScreen />);
+      await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
+      return alert;
+    };
+    const buttons = (alert: jest.SpyInstance) =>
+      alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+
+    it('asks for confirmation and deletes nothing before it', async () => {
+      const alert = await confirm();
+      expect(alert).toHaveBeenCalled();
+      expect(mockDeleteAccount).not.toHaveBeenCalled();
+    });
+    it('does nothing when cancelled', async () => {
+      const alert = await confirm();
+      buttons(alert)
+        .find((b) => b.text === 'Cancel')
+        ?.onPress?.();
+      expect(mockDeleteAccount).not.toHaveBeenCalled();
+      expect(mockSignOut).not.toHaveBeenCalled();
+    });
+    it('deletes the account, then signs out', async () => {
+      const alert = await confirm();
+      buttons(alert)
+        .find((b) => b.text === 'Delete')
+        ?.onPress?.();
+      await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
+      expect(mockDeleteAccount).toHaveBeenCalled();
+    });
+    it('stays signed in and tells the user when deletion fails', async () => {
+      mockDeleteAccount.mockRejectedValue(new Error('network'));
+      const alert = await confirm();
+      buttons(alert)
+        .find((b) => b.text === 'Delete')
+        ?.onPress?.();
+      await waitFor(() => expect(alert).toHaveBeenCalledTimes(2));
+      expect(alert.mock.calls[1][0]).toBe('Could not delete account');
+      expect(mockSignOut).not.toHaveBeenCalled();
+    });
   });
 });

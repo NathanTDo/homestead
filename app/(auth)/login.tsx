@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { Button, FormField } from '@/components/common';
 import { Text, View } from '@/components/Themed';
-import { describeAuthError, validateSignIn } from '@/features/auth';
+import { describeAuthError, OAuthButtons, validateSignIn } from '@/features/auth';
 import { useScreenPadding } from '@/hooks/useScreenPadding';
 import * as authRepository from '@/repositories/authRepository';
 import { type Palette, useThemedStyles } from '@/theme';
@@ -69,6 +69,12 @@ export default function LoginScreen() {
           </Text>
         ) : null}
         <Button title="Sign in" onPress={handleSubmit} loading={submitting} />
+        <OAuthButtons onError={setError} />
+        <Button
+          title="Forgot password?"
+          variant="link"
+          onPress={() => router.push('/forgot-password')}
+        />
         <View style={styles.footer}>
           <Text>No account?</Text>
           <Button title="Sign up" variant="link" onPress={() => router.replace('/signup')} />
