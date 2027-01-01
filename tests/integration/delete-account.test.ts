@@ -18,9 +18,9 @@ describe('delete-account', () => {
     const user = await data.createUser(label);
     const { farmId, crops } = await createTestFarm(user, ['kale']);
     const task = await insertTask(admin, crops[0].id, {
-      type: 'water',
+      type: 'watering',
       date: '2030-01-01',
-      key: `${crops[0].id}:water:2030-01-01`,
+      key: `${crops[0].id}:watering:2030-01-01`,
     });
     await admin.from('crop_notes').insert({ farm_crop_id: crops[0].id, body: 'note' });
     return { user, farmId, cropId: crops[0].id, taskId: task.id };
