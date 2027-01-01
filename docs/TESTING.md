@@ -107,13 +107,35 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
 - Unit: `weather/logic` (warm, mild and cool bands, forecast summary, rain flag, reminders),
   `weather/conditions` (weather code labels) and `weather/openMeteo` (zip and place lookup, state
   preference, failures, response mapping, with `fetch` mocked). No test calls the real Open-Meteo.
-- Screen tests: `ui/homeScreen` (widget values, loading, no location, location not found, offline with
-  retry) and `ui/profileScreen` (location field, disabled Save, save, clear, failure, length check).
+- Screen tests: `ui/weatherCard` (loading, values, rain line, stale note, unavailable and offline with
+  retry, no location, Change link, each advice kind including `keep`, no advice while tasks are unknown),
+  `ui/homeScreen` (card on Home, legacy text-only farm geocoded, weather failure leaves tasks and plants
+  in place), `ui/locationScreen` (explanation before prompt, granted then confirm then save, cancel saves
+  nothing, denied, blocked never prompts and opens Settings, services off, unreadable position, reverse
+  geocode failure, zip, city with several results, confirmed place saved instead of the device position,
+  empty, too short and failed search, save failure, late result) and `ui/profileScreen` (location row
+  opens `/location`, "Not set", no free-text field). The screen tests mock `expo-location` and `fetch`
+  (or the forecast service). Run `ui/weatherCard`, `ui/homeScreen` and `weather/*` under `TZ=UTC` and
+  `TZ=Pacific/Auckland`.
 - Integration: `farm-creation` also covers the onboarding location, the owner changing and clearing
   it, the 100 character limit and a non-owner being refused.
 - Security: `security/catalog-and-functions` checks that users can read but not change
   `plant_watering_guidelines`.
-- Manual: the widget layout on a phone and a tablet.
+- Structured location and forecast by coordinates (Phase 7 update): `weather/forecast` (request
+  parameters, timeout, response validation, place search), `weather/cache` (30 minute freshness,
+  stale fallback, rounding, in-flight sharing, corrupt or truncated cache entries ignored), `weather/useFarmWeather`,
+  `weather/logic` (`wateringAdvice`: each recommendation, band edges, thirsty plants, 24 hour
+  window, farm-day boundary, a cache saved before midnight in the farm zone, a forecast that no
+  longer covers today, `farmLocalTime` across zones) and `location/location` (permission states, no re-prompt when blocked,
+  services off, timeout, reverse geocode failure, result mapping). `expo-location` and `fetch` are
+  mocked. Run `weather/logic` under `TZ=UTC`, `TZ=Pacific/Auckland` and `TZ=America/Los_Angeles`: the
+  farm's day comes from the forecast's time zone and a fixed `now`, so the result must not change.
+  `ui/weatherCard` and `ui/homeScreen` pin `Date.now` to the fixture's time.
+- Integration: `farm-creation` also covers `update_farm_location_details` (saves and syncs the
+  label, a text change clears the structured fields, range and length checks, a non-owner is
+  refused). Needs the migration `20261203000000_farm_structured_location.sql` applied.
+- Manual: the weather card and location screen layout on a phone and a tablet. The location prompt on a real iOS device
+  (approximate location on and off, denied then Settings) and an Android device.
 
 ### Phase 8: Calendar colors and harvest bar (spec: `.kiro/specs/phase-8-calendar-harvest-bar`)
 
@@ -175,16 +197,17 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
   placeholder, and no settings controls).
 - Manual: the screen on a phone, with a long name.
 
-### Phase 14: Light mode, now the standard look (spec: `.kiro/specs/phase-14-light-mode`)
+### Phase 14: Light mode, the only look (spec: `.kiro/specs/phase-14-light-mode`)
 
-- Unit: `theme/palettes` (both looks define every color, the light look uses the owner's scheme, the dark
-  look is unchanged, and text and background pairs meet a 4.5 contrast ratio in both), and
-  `theme/storage` (saved values, invalid values, storage errors).
-- Component tests: `theme/provider` (light without a provider, nothing shown until the saved choice is
-  read, starting in the saved look, switching and saving) and `theme/lightMode` (themed text, green
-  cards, panels, the tab bars and their cream selected circle, the calendar frame and inside, the home section label and body,
-  and the Dark mode switch).
-- Manual: every screen in both looks, the date picker, and a restart with dark mode on.
+The dark look and its switch were removed, so the tests for mode switching and saving were deleted.
+
+- Unit: `theme/palettes` (valid colors, only `lightPalette` is exported, the owner's scheme, and text and
+  background pairs meet a 4.5 contrast ratio).
+- Component tests: `theme/provider` (light colors with and without the provider, no mode API) and
+  `theme/lightMode` (themed text, green cards, panels, the tab bars and their cream selected circle, the
+  calendar frame and inside, the home section label and body, and no Dark mode switch on the profile).
+  `ui/profileScreen` also checks there is no dark setting.
+- Manual: every screen, the date picker, and a phone set to dark mode (the app must stay light).
 
 ### Planting as a task, and first on its day
 
@@ -211,6 +234,7 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
   are shown, and none for three tasks or fewer).
 
 ### Weekly streak (spec: `.kiro/specs/phase-16-weekly-streak`)
+
 - Unit: `features/streak` (the seven days, today and future markers, month ends, every message,
   and that "achieved" shows only when the goal is met).
 - Component and screen: `ui/weeklyStreak` (count, progress, day labels, singular, no longest
@@ -221,9 +245,20 @@ the limit trigger dropped, anonymous read access added) and confirming the tests
   zone changes, the signup week, other users' data, forged completer or date, future timestamps.
 - Manual: the card on a phone in both looks, and a completion around midnight after changing the
   phone's time zone.
+
 ### Plant progress tab
-- Automated: `tests/features/cropOverview.test.ts` (growth %, timeline, care progress, harvest countdown, upcoming tasks), `tests/ui/plantDetailsScreen.test.tsx` (tabs only when added, progress overview, ticking a task, latest note).
+
+- Automated: `tests/features/cropOverview.test.ts` (growth %, timeline, care progress, harvest countdown, upcoming tasks), `tests/ui/plantDetailsScreen.test.tsx` (tabs only when added, opens on Your Progress (also when the crop loads late, and not forced back after picking Information), progress overview, ticking a task, latest note).
 - Not automated: the `crop_notes` migration and its RLS (no integration test yet), adding a note, Mark as Complete, and how the screen looks. Check these by hand.
+
+- Layout test: `ui/tabsLayout` (season picker header uses a minimal back button). The real native back label is not automated; check on a device.
+
+### Plant photos (spec: `.kiro/specs/phase-17-plant-photos`)
+
+- Unit: `photos/store` (files copied to the documents directory, plant id kept, read back from storage, ordering by date taken then added, plant isolation, two users on one device, remove, a missing file, a failed delete keeping the record, corrupt storage, a failed copy skipping one image, parallel adds) and `photos/picker` (one, several, cancel, denied, empty, and that no library permission is requested). `expo-file-system` is an in-memory fake (`photos/fakeFileSystem`).
+- Screen: `photos/gallery` (empty state, add, denied shows Settings, grid, placeholder for an unreadable photo, viewer counter, swipe, delete cancel and confirm) (also the back control while loading and on error) and `ui/plantDetailsScreen` (the Photo Gallery row: count, singular, navigation, and that the count refreshes on focus; the hook is mocked there, so the refresh call is what is asserted).
+- Privacy: `photos/privacy` fails if the photo sources import Supabase, repositories or services, or contain `fetch(`, `XMLHttpRequest`, `.storage`, `.from(` or `upload`. It is a text scan, so it is a smoke test.
+- Not automated: the real picker, real file copy, swiping between photos, grid scroll performance and memory with hundreds of full-size photos (thumbnails are not downscaled, see the design), and how it looks. Check these on an iPhone and an Android phone.
 
 ## Known gaps
 
