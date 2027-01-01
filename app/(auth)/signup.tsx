@@ -1,12 +1,14 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { Button, FormField } from '@/components/common';
 import { Text, View } from '@/components/Themed';
-import { describeAuthError, validateSignUp } from '@/features/auth';
+import { PRIVACY_POLICY_URL } from '@/constants/links';
+import { describeAuthError, OAuthButtons, validateSignUp } from '@/features/auth';
 import { useScreenPadding } from '@/hooks/useScreenPadding';
 import * as authRepository from '@/repositories/authRepository';
 import { type Palette, useThemedStyles } from '@/theme';
+import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 
 export default function SignUpScreen() {
   const styles = useThemedStyles(createStyles);
@@ -78,6 +80,15 @@ export default function SignUpScreen() {
           </Text>
         ) : null}
         <Button title="Sign up" onPress={handleSubmit} loading={submitting} />
+        <OAuthButtons onError={setError} />
+        <View style={styles.footer}>
+          <Text>By signing up you agree to the</Text>
+          <Button
+            title="Privacy Policy"
+            variant="link"
+            onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}
+          />
+        </View>
         <View style={styles.footer}>
           <Text>Already have an account?</Text>
           <Button title="Sign in" variant="link" onPress={() => router.replace('/login')} />

@@ -1,22 +1,22 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, DateField, EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { Text, View } from '@/components/Themed';
 import { describeCropError } from '@/features/crops';
 import { useFarm } from '@/features/farm';
 import { usePlant } from '@/features/plants';
 import {
-  describeScheduleError,
-  describeTemplate,
-  harvestWindowText,
-  useTemplates,
+    describeScheduleError,
+    describeTemplate,
+    harvestWindowText,
+    useTemplates,
 } from '@/features/templates';
 import * as cropRepository from '@/repositories/cropRepository';
 import { ScheduleRequestError, generateSchedule } from '@/repositories/scheduleRepository';
+import { useThemedStyles, type Palette } from '@/theme';
 import { formatDate, todayIso, type IsoDate } from '@/utils/dates';
-import { type Palette, useThemedStyles } from '@/theme';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 function capitalize(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -138,6 +138,9 @@ export default function SelectTemplateScreen() {
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottom + 16 }]}>
       <Stack.Screen options={{ title: plant.name }} />
+      <Text accessibilityRole="alert" style={styles.disclaimer}>
+        Illustrative data, not verified. Check these numbers against a local growing guide.
+      </Text>
       <Text style={styles.heading}>
         {templates.length === 1 ? 'Growing season' : 'Choose a season'}
       </Text>
@@ -161,9 +164,6 @@ export default function SelectTemplateScreen() {
           </Pressable>
         );
       })}
-      <Text style={styles.disclaimer}>
-        These numbers are placeholders and have not been checked against growing guides.
-      </Text>
 
       <View style={styles.dateSection}>
         <DateField label="Planting date" value={plantingDate} onChange={setChosenDate} />
@@ -203,7 +203,15 @@ const createStyles = (palette: Palette) =>
     cardSelected: { borderColor: palette.accent, borderWidth: 2 },
     season: { fontSize: 17, fontWeight: '600', marginBottom: 4 },
     line: { fontSize: 14, opacity: 0.8, lineHeight: 20 },
-    disclaimer: { fontSize: 12, opacity: 0.6, marginBottom: 20 },
+    disclaimer: {
+      fontSize: 14,
+      fontWeight: '600',
+      borderWidth: 1,
+      borderColor: palette.border,
+      borderRadius: 10,
+      padding: 12,
+      marginBottom: 16,
+    },
     dateSection: { marginBottom: 8 },
     harvest: { fontSize: 14, opacity: 0.8, marginTop: 4 },
     error: { color: palette.danger, marginBottom: 12 },

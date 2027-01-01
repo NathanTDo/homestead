@@ -1,7 +1,10 @@
 import { getErrorMessage, isNetworkError } from '@/utils/errors';
 
-/** Turns a sign-in or sign-up failure into a message the user can act on. */
-export function describeAuthError(error: unknown, action: 'sign in' | 'sign up'): string {
+/** Turns a sign-in, sign-up or password reset failure into a message the user can act on. */
+export function describeAuthError(
+  error: unknown,
+  action: 'sign in' | 'sign up' | 'send the reset link' | 'reset your password',
+): string {
   if (isNetworkError(error)) {
     return 'Could not reach the server. Check your connection and try again.';
   }

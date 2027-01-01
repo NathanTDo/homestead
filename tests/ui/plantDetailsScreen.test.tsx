@@ -1,10 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import PlantDetailsScreen from '../../app/(tabs)/plant/[slug]/index';
 import { plantAttributes } from '../../src/features/plants/details';
+import { addDays, todayIso } from '../../src/utils/dates';
 import type { GrowingTemplateWithRules } from '../../src/types';
 
 const mockAddCrop = jest.fn();
-let mockCrops: { id: string; plant_id: string; status: string; planting_date: null }[] = [];
+let mockCrops: { id: string; plant_id: string; status: string; planting_date: string | null }[] =
+  [];
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
@@ -15,7 +17,18 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-jest.mock('../../src/repositories/taskRepository', () => ({ getHarvestTasks: jest.fn() }));
+const mockTasks: unknown[] = [];
+jest.mock('../../src/repositories/taskRepository', () => ({
+  getHarvestTasks: jest.fn(),
+  listTasks: jest.fn(async () => mockTasks),
+  setTaskCompleted: jest.fn(async () => ({})),
+}));
+jest.mock('../../src/repositories/cropNoteRepository', () => ({
+  listNotes: jest.fn(async () => [
+    { id: 'n', farm_crop_id: 'c', body: 'Looking healthy!', created_at: '2026-04-14T10:00:00Z' },
+  ]),
+  addNote: jest.fn(async () => ({})),
+}));
 jest.mock('../../src/features/farm', () => ({
   useFarm: () => ({ crops: mockCrops, addCrop: mockAddCrop, removeCrop: jest.fn() }),
 }));
@@ -95,6 +108,28 @@ describe('PlantDetailsScreen', () => {
   });
 });
 
+describe('progress tab of a scheduled crop', () => {
+  it('shows the overview, ticks a task and lists the latest note', async () => {
+    const day = (n: number) => addDays(todayIso(), n);
+    mockTasks.splice(
+      0,
+      mockTasks.length,
+      { id: 'a', task_type: 'planting', scheduled_date: day(-10), completed_at: 'x' },
+      { id: 'b', task_type: 'harvest_start', scheduled_date: day(10), completed_at: null },
+      { id: 'c', task_type: 'watering', scheduled_date: day(1), completed_at: null },
+    );
+    mockCrops = [{ id: 'c', plant_id: 'p1', status: 'active', planting_date: day(-10) }];
+    await render(<PlantDetailsScreen />);
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Your Progress' }));
+    expect(await screen.findByText('50%')).toBeTruthy();
+    expect(screen.getByText('Harvest in ~10 days')).toBeTruthy();
+    expect(screen.getByText('Looking healthy!')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('checkbox', { name: /Watering/ }));
+    expect(
+      screen.getByRole('checkbox', { name: /Watering/ }).props.accessibilityState.checked,
+    ).toBe(true);
+  });
+});
 describe('plantAttributes', () => {
   it('leaves out values the templates lack', () => {
     expect(plantAttributes([])).toEqual([]);

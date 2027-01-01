@@ -55,42 +55,45 @@ WHERE p.slug = d.slug;
 
 -- ---------------------------------------------------------------------------
 -- Growing templates and care rules.
--- ALL VALUES ARE ILLUSTRATIVE PLACEHOLDERS pending agricultural verification
--- (see source_reference). Do not treat them as growing advice.
+-- Timelines and fertilizing come from extension guidance (see source_reference). Watering
+-- intervals use the mild-band minimum from the guidelines below. Columns: slug, season,
+-- germination, maturity, harvest start, harvest end (days after planting), watering every N
+-- days, first fertilizing day, fertilizing every N days (NULL = once), last fertilizing day.
+-- No fertilizing values means the sources say the crop needs none.
 -- Columns: slug, season, germination, maturity, harvest start, harvest end (days after
 -- planting), watering every N days, first fertilizing day, fertilizing every N days.
 -- ---------------------------------------------------------------------------
-WITH template_data (slug, season, germ, maturity, harvest_start, harvest_end, water_every, fert_start, fert_every) AS (
+WITH template_data (slug, season, germ, maturity, harvest_start, harvest_end, water_every, fert_start, fert_every, fert_end) AS (
   VALUES
-    ('garlic',      'fall',   14, 240, 240, 260, 7, 30, 30),
-    ('peas',        'spring', 10,  60,  60,  75, 3, 21, 21),
-    ('bok-choy',    'spring',  5,  45,  45,  60, 2, 14, 14),
-    ('bok-choy',    'fall',    5,  45,  45,  60, 2, 14, 14),
-    ('lettuce',     'spring',  7,  50,  50,  65, 2, 14, 14),
-    ('lettuce',     'fall',    7,  50,  50,  65, 2, 14, 14),
-    ('arugula',     'spring',  5,  40,  40,  55, 2, 14, 14),
-    ('arugula',     'fall',    5,  40,  40,  55, 2, 14, 14),
-    ('spinach',     'spring',  7,  45,  45,  60, 2, 14, 14),
-    ('spinach',     'fall',    7,  45,  45,  60, 2, 14, 14),
-    ('celtuce',     'spring',  7,  80,  80,  95, 3, 21, 21),
-    ('gai-lan',     'fall',    5,  50,  50,  65, 2, 14, 14),
-    ('chives',      'spring', 14,  90,  90, 180, 4, 30, 30),
-    ('radish',      'spring',  4,  28,  28,  40, 2, 14, 14),
-    ('radish',      'fall',    4,  28,  28,  40, 2, 14, 14),
-    ('daikon',      'fall',    5,  60,  60,  80, 3, 21, 21),
-    ('kale',        'spring',  7,  60,  60, 100, 3, 21, 21),
-    ('kale',        'fall',    7,  60,  60, 100, 3, 21, 21),
-    ('cilantro',    'spring', 10,  45,  45,  60, 2, 14, 14),
-    ('crown-daisy', 'spring',  7,  45,  45,  60, 2, 14, 14),
-    ('crown-daisy', 'fall',    7,  45,  45,  60, 2, 14, 14),
-    ('kohlrabi',    'spring',  7,  55,  55,  70, 3, 21, 21)
+    ('garlic', 'fall', 14, 240, 240, 270, 5, 150, 21, 172),
+    ('peas', 'spring', 10, 60, 60, 74, 3, NULL, NULL, NULL),
+    ('bok-choy', 'spring', 5, 45, 45, 60, 2, 14, 7, 45),
+    ('bok-choy', 'fall', 5, 55, 55, 75, 2, 14, 10, 55),
+    ('lettuce', 'spring', 7, 45, 45, 75, 2, 21, NULL, 21),
+    ('lettuce', 'fall', 7, 55, 55, 90, 2, 21, NULL, 21),
+    ('arugula', 'spring', 6, 45, 45, 70, 2, 30, NULL, 30),
+    ('arugula', 'fall', 5, 55, 55, 80, 2, 30, NULL, 30),
+    ('spinach', 'spring', 8, 40, 40, 65, 2, 21, NULL, 21),
+    ('spinach', 'fall', 7, 50, 50, 90, 2, 21, NULL, 21),
+    ('celtuce', 'spring', 7, 65, 65, 85, 2, 21, NULL, 21),
+    ('gai-lan', 'fall', 7, 60, 60, 85, 2, 28, 14, 60),
+    ('chives', 'spring', 14, 60, 60, 150, 5, 60, NULL, 60),
+    ('radish', 'spring', 10, 28, 28, 42, 3, NULL, NULL, NULL),
+    ('radish', 'fall', 10, 35, 35, 49, 3, NULL, NULL, NULL),
+    ('daikon', 'fall', 10, 55, 55, 85, 3, NULL, NULL, NULL),
+    ('kale', 'spring', 7, 60, 60, 120, 3, 30, 30, 60),
+    ('kale', 'fall', 7, 65, 65, 150, 3, 30, 30, 60),
+    ('cilantro', 'spring', 10, 45, 45, 60, 3, NULL, NULL, NULL),
+    ('crown-daisy', 'spring', 7, 40, 40, 60, 2, 14, 14, 40),
+    ('crown-daisy', 'fall', 7, 50, 50, 75, 2, 14, 14, 50),
+    ('kohlrabi', 'spring', 7, 45, 45, 60, 2, 28, NULL, 28)
 ),
 inserted_templates AS (
   INSERT INTO growing_templates
     (plant_id, version, season, germination_days, maturity_days, harvest_start_days,
      harvest_end_days, source_reference, is_active)
   SELECT p.id, 1, d.season, d.germ, d.maturity, d.harvest_start, d.harvest_end,
-         'Illustrative data — pending verification', true
+         'Extension guidance (UMN, Clemson HGIC, UMD, UW-Madison, NCSU) and Harvest to Table; fall adjustments and celtuce, gai lan and crown daisy values are estimates', true
   FROM template_data d
   JOIN plants p ON p.slug = d.slug
   ON CONFLICT (plant_id, season, version) DO NOTHING
@@ -103,24 +106,28 @@ JOIN plants p ON p.id = t.plant_id
 JOIN template_data d ON d.slug = p.slug AND d.season = t.season
 CROSS JOIN LATERAL (
   VALUES
-    ('watering',    'Water the plants',     0,            d.water_every, d.harvest_end),
-    ('fertilizing', 'Apply fertilizer',     d.fert_start, d.fert_every,  d.maturity)
-) AS r (activity_type, description, start_day, interval_days, end_day);
+    ('watering',    'Water the plants',  0,            d.water_every, d.harvest_end),
+    ('fertilizing', 'Apply fertilizer',  d.fert_start, d.fert_every,  d.fert_end)
+) AS r (activity_type, description, start_day, interval_days, end_day)
+WHERE r.start_day IS NOT NULL;
 -- ---------------------------------------------------------------------------
--- Weather-based watering guidelines (general horticultural guidance, compiled from
--- ChatGPT research; not yet verified against a local extension service).
+-- Weather-based watering guidelines. Days between waterings are derived from extension
+-- guidance of about 1 inch of water per week (UMN, Iowa State, OSU, RHS, NCSU, ACES), adjusted
+-- for soil depth and heat. No source publishes days per weather band, so the ranges are
+-- estimates anchored to those weekly amounts. Celtuce, gai lan and crown daisy have no direct
+-- source. Not verified against a local extension service.
 -- Weather: warm (above ~75°F / 24°C), mild (~60-75°F / 15-24°C), cool (below ~60°F / 15°C).
 -- Intervals are in days between waterings and assume no meaningful rain; check that the
 -- top inch of soil is dry first. Columns: slug, weather, min days, max days, notes.
 -- ---------------------------------------------------------------------------
 WITH guideline_data (slug, weather, min_days, max_days, notes) AS (
   VALUES
-    ('garlic',      'warm', 3, 4, 'Bulbs are sizing up, so keep soil evenly moist. Stop watering 2 weeks before harvest.'),
-    ('garlic',      'mild', 4, 7, 'Water when the top inch of soil is dry.'),
-    ('garlic',      'cool', 7, 10, 'Mostly dormant. Water only during dry spells and avoid soggy soil.'),
-    ('peas',        'warm', 1, 2, 'Peas stall in heat. Mulch and keep soil evenly moist, especially at flowering and pod fill.'),
-    ('peas',        'mild', 2, 3, 'Keep soil consistently moist, not wet.'),
-    ('peas',        'cool', 3, 5, 'Depends on rainfall. Avoid waterlogged soil, which causes rot.'),
+    ('garlic',      'warm', 3, 5, 'Bulbs are sizing up, so keep soil evenly moist. Stop watering 2 weeks before harvest.'),
+    ('garlic',      'mild', 5, 7, 'Water when the top inch of soil is dry.'),
+    ('garlic',      'cool', 7, 14, 'Mostly dormant. Water only during dry spells and avoid soggy soil.'),
+    ('peas',        'warm', 2, 3, 'Peas stall in heat. Mulch and keep soil evenly moist, especially at flowering and pod fill.'),
+    ('peas',        'mild', 3, 5, 'Keep soil consistently moist, not wet.'),
+    ('peas',        'cool', 5, 10, 'Depends on rainfall. Avoid waterlogged soil, which causes rot.'),
     ('bok-choy',    'warm', 1, 2, 'Dry spells cause bolting and bitter leaves. Mulch to hold moisture.'),
     ('bok-choy',    'mild', 2, 3, 'Keep soil evenly moist.'),
     ('bok-choy',    'cool', 3, 4, 'Water less often, depending on rainfall and drainage.'),
@@ -139,27 +146,27 @@ WITH guideline_data (slug, weather, min_days, max_days, notes) AS (
     ('gai-lan',     'warm', 1, 2, 'Keep soil moist for tender stems. Mulch to reduce evaporation.'),
     ('gai-lan',     'mild', 2, 3, 'Water evenly.'),
     ('gai-lan',     'cool', 3, 5, 'Depends on rainfall and soil conditions.'),
-    ('chives',      'warm', 2, 3, 'Water regularly. Established clumps tolerate short dry periods.'),
-    ('chives',      'mild', 3, 4, 'Water when the top inch of soil is dry.'),
-    ('chives',      'cool', 5, 7, 'Growth slows or goes dormant. Water sparingly.'),
-    ('radish',      'warm', 1, 2, 'Irregular watering causes split, woody or very hot roots. Keep soil evenly moist.'),
-    ('radish',      'mild', 2, 3, 'Keep soil evenly moist.'),
-    ('radish',      'cool', 3, 4, 'Water lightly, depending on rainfall.'),
-    ('daikon',      'warm', 1, 2, 'Deep, even moisture prevents cracked or forked roots.'),
-    ('daikon',      'mild', 2, 3, 'Water deeply and evenly.'),
-    ('daikon',      'cool', 3, 5, 'Water deeply but less often. Avoid waterlogged soil.'),
+    ('chives',      'warm', 3, 5, 'Water regularly. Established clumps tolerate short dry periods.'),
+    ('chives',      'mild', 5, 10, 'Water when the top inch of soil is dry.'),
+    ('chives',      'cool', 7, 14, 'Growth slows or goes dormant. Water sparingly.'),
+    ('radish',      'warm', 2, 3, 'Irregular watering causes split, woody or very hot roots. Keep soil evenly moist.'),
+    ('radish',      'mild', 3, 4, 'Keep soil evenly moist.'),
+    ('radish',      'cool', 4, 7, 'Water lightly, depending on rainfall.'),
+    ('daikon',      'warm', 2, 3, 'Deep, even moisture prevents cracked or forked roots.'),
+    ('daikon',      'mild', 3, 5, 'Water deeply and evenly.'),
+    ('daikon',      'cool', 5, 7, 'Water deeply but less often. Avoid waterlogged soil.'),
     ('kale',        'warm', 2, 3, 'Water deeply. Mulch to keep roots cool and leaves from turning tough.'),
     ('kale',        'mild', 3, 4, 'Water when the top inch of soil is dry.'),
-    ('kale',        'cool', 4, 7, 'Hardy in cold. Water only when the soil is dry, depending on rainfall.'),
-    ('cilantro',    'warm', 1, 2, 'Bolts fast in heat. Keep soil moist and give afternoon shade.'),
-    ('cilantro',    'mild', 2, 3, 'Keep soil lightly and evenly moist.'),
-    ('cilantro',    'cool', 3, 5, 'Water when the soil surface is dry.'),
+    ('kale',        'cool', 4, 6, 'Hardy in cold. Water only when the soil is dry, depending on rainfall.'),
+    ('cilantro',    'warm', 2, 3, 'Bolts fast in heat. Keep soil moist and give afternoon shade.'),
+    ('cilantro',    'mild', 3, 5, 'Keep soil lightly and evenly moist.'),
+    ('cilantro',    'cool', 5, 7, 'Water when the soil surface is dry.'),
     ('crown-daisy', 'warm', 1, 2, 'Keep soil moist to delay bolting and keep leaves tender.'),
     ('crown-daisy', 'mild', 2, 3, 'Water evenly.'),
     ('crown-daisy', 'cool', 3, 5, 'Water based on rainfall and how quickly the soil dries.'),
     ('kohlrabi',    'warm', 1, 2, 'Steady moisture keeps the swollen stem tender and prevents splitting.'),
     ('kohlrabi',    'mild', 2, 3, 'Water evenly.'),
-    ('kohlrabi',    'cool', 3, 5, 'Depends on rainfall and soil conditions.')
+    ('kohlrabi',    'cool', 3, 4, 'Depends on rainfall and soil conditions.')
 )
 INSERT INTO plant_watering_guidelines (plant_id, weather, min_interval_days, max_interval_days, notes)
 SELECT p.id, g.weather, g.min_days, g.max_days, g.notes
