@@ -24,3 +24,12 @@ describe('plant details route', () => {
     expect(existsSync(join(tabs, '(main)', 'plants', '[slug]'))).toBe(false);
   });
 });
+
+// Like Profile, the farm location screen is pushed over the tabs, so the tab bar is not drawn on it.
+describe('farm location route', () => {
+  it('lives outside the tab navigator', () => {
+    const tabs = join(__dirname, '..', 'app', '(tabs)');
+    expect(existsSync(join(tabs, 'location.tsx'))).toBe(true);
+    expect(existsSync(join(tabs, '(main)', '(home)', 'location.tsx'))).toBe(false);
+  });
+});

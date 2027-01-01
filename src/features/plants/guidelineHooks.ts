@@ -7,3 +7,12 @@ export function usePlantGuidelines(plantId: string | null) {
     `guidelines:${plantId}`,
   );
 }
+
+/** The watering guidelines of several plants (for weather advice). Empty ids load nothing. */
+export function usePlantsGuidelines(plantIds: readonly string[]) {
+  const ids = [...new Set(plantIds)].sort();
+  return useAsyncData(
+    () => wateringGuidelineRepository.listGuidelines(ids),
+    `guidelines:${ids.join(',')}`,
+  );
+}

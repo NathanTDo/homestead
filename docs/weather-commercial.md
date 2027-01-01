@@ -20,7 +20,7 @@ Cheaper at scale: Apple WeatherKit includes 500k calls/month with the Apple Deve
 
 ## Call volume method
 
-- One Home load = 1 geocode (`geocodeLocation`) + 1 forecast (`fetchCurrentWeather`) = 2 calls (`src/features/weather/hooks.ts:13-15`).
+- One Home load = 1 geocode (`geocodeLocation`) + 1 forecast (`fetchFarmForecast`, through the cache in `src/features/weather/cache.ts`) = 2 calls (`src/features/weather/hooks.ts`).
 - The forecast request has 7 variables over 7 days, so it counts as 1.0 call under the "more than 10 variables or more than 2 weeks counts as multiple" rule.
 - 3 to 10 loads per user per day gives 6 to 20 calls/day, or 180 to 600 per month. This assumes every user opens Home every day, so it is an upper bound for "monthly active" users.
 - `src/features/plants/sortHooks.ts:60` adds one more geocode when the plant list is in season mode. It is not counted above (one extra call per plant-list visit, so +10 to 30% if users visit it daily).

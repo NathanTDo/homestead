@@ -174,4 +174,70 @@ describe('farm location', () => {
     as(owner);
     expect((await farmRepository.getFarmForUser(owner.id))?.location).toBe('1');
   });
+
+  const SACRAMENTO = {
+    latitude: 38.58,
+    longitude: -121.49,
+    city: 'Sacramento',
+    region: 'CA',
+    postalCode: '95814',
+    country: 'United States',
+    source: 'search' as const,
+  };
+
+  it('saves a structured location and syncs the legacy label', async () => {
+    const user = as(await data.createUser('loc-details'));
+    const farmId = await farmRepository.createFarmWithMember('Loc Farm', {});
+    expect(await farmRepository.updateFarmLocationDetails(farmId, SACRAMENTO)).toBe(
+      'Sacramento, CA',
+    );
+    const farm = await farmRepository.getFarmForUser(user.id);
+    expect(farm).toMatchObject({
+      location: 'Sacramento, CA',
+      latitude: 38.58,
+      longitude: -121.49,
+      postal_code: '95814',
+      location_source: 'search',
+    });
+    expect(farm?.location_updated_at).not.toBeNull();
+  });
+
+  it('clears the structured location when the text location is changed or cleared', async () => {
+    const user = as(await data.createUser('loc-details-clear'));
+    const farmId = await farmRepository.createFarmWithMember('Loc Farm', {});
+    await farmRepository.updateFarmLocationDetails(farmId, SACRAMENTO);
+    await farmRepository.updateFarmLocation(farmId, 'Portland, OR');
+    expect(await farmRepository.getFarmForUser(user.id)).toMatchObject({
+      location: 'Portland, OR',
+      latitude: null,
+      longitude: null,
+      location_source: null,
+    });
+  });
+
+  it('rejects out-of-range coordinates, a bad source and over-long parts', async () => {
+    as(await data.createUser('loc-details-bad'));
+    const farmId = await farmRepository.createFarmWithMember('Loc Farm', {});
+    for (const bad of [
+      { ...SACRAMENTO, latitude: 91 },
+      { ...SACRAMENTO, longitude: -181 },
+      { ...SACRAMENTO, source: 'gps' as never },
+      { ...SACRAMENTO, city: 'x'.repeat(101) },
+    ]) {
+      await expect(farmRepository.updateFarmLocationDetails(farmId, bad)).rejects.toThrow(
+        'invalid_location',
+      );
+    }
+  });
+
+  it("does not let another user change someone else's structured location", async () => {
+    const owner = as(await data.createUser('loc-details-owner'));
+    const farmId = await farmRepository.createFarmWithMember('Loc Farm', {});
+    as(await data.createUser('loc-details-other'));
+    await expect(farmRepository.updateFarmLocationDetails(farmId, SACRAMENTO)).rejects.toThrow(
+      'farm_not_found',
+    );
+    as(owner);
+    expect((await farmRepository.getFarmForUser(owner.id))?.latitude).toBeNull();
+  });
 });

@@ -1,5 +1,5 @@
 import { supabase } from '@/services/supabase/client';
-import type { Farm, OnboardingData } from '@/types';
+import type { Farm, FarmLocation, OnboardingData } from '@/types';
 
 export interface CreateFarmInput {
   name: string;
@@ -79,4 +79,27 @@ export async function updateFarmLocation(farmId: string, location: string): Prom
   });
   if (error) throw new Error(error.message);
   return (data as string | null) ?? null;
+}
+
+/**
+ * Saves a confirmed location (coordinates and place parts) and returns the label that the
+ * database stored in `farms.location`, e.g. "Sacramento, CA". Only a farm owner can do this.
+ * Throws an Error whose message is one of: not_authenticated, invalid_location, farm_not_found.
+ */
+export async function updateFarmLocationDetails(
+  farmId: string,
+  location: FarmLocation,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('update_farm_location_details', {
+    p_farm_id: farmId,
+    p_latitude: location.latitude,
+    p_longitude: location.longitude,
+    p_city: location.city,
+    p_region: location.region,
+    p_postal_code: location.postalCode,
+    p_country: location.country,
+    p_source: location.source,
+  });
+  if (error) throw new Error(error.message);
+  return data as string;
 }

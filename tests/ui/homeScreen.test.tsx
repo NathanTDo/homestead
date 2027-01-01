@@ -8,9 +8,15 @@ import * as plantRepository from '../../src/repositories/plantRepository';
 import * as taskRepository from '../../src/repositories/taskRepository';
 import * as streakRepository from '../../src/repositories/streakRepository';
 import * as openMeteo from '../../src/services/weather/openMeteo';
+import * as forecastService from '../../src/services/weather/forecast';
+import { forecast, FORECAST_NOW } from '../weather/fixtures';
 import type { CalendarTask, FarmCrop, Plant } from '../../src/types';
 
 let mockLocation: string | null = '94103';
+let mockCoords: { latitude: number | null; longitude: number | null } = {
+  latitude: 37.77,
+  longitude: -122.42,
+};
 let mockCrops: FarmCrop[] = [];
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
@@ -25,7 +31,10 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('../../src/features/farm', () => ({
-  useFarm: () => ({ farm: { name: 'Test Farm', location: mockLocation }, crops: mockCrops }),
+  useFarm: () => ({
+    farm: { name: 'Test Farm', location: mockLocation, ...mockCoords },
+    crops: mockCrops,
+  }),
 }));
 jest.mock('../../src/repositories/plantRepository', () => ({ searchPlants: jest.fn() }));
 jest.mock('../../src/repositories/taskRepository', () => ({
@@ -39,9 +48,13 @@ jest.mock('../../src/repositories/streakRepository', () => ({
   getWeeklyStreak: jest.fn(),
   setTimezone: jest.fn(),
 }));
-jest.mock('../../src/services/weather/openMeteo', () => ({
-  geocodeLocation: jest.fn(),
-  fetchCurrentWeather: jest.fn(),
+jest.mock('../../src/services/weather/openMeteo', () => ({ geocodeLocation: jest.fn() }));
+jest.mock('../../src/services/weather/forecast', () => ({
+  ...jest.requireActual('../../src/services/weather/forecast'),
+  fetchFarmForecast: jest.fn(),
+}));
+jest.mock('../../src/repositories/wateringGuidelineRepository', () => ({
+  listGuidelines: jest.fn().mockResolvedValue([]),
 }));
 
 const plant = (name: string): Plant => ({
@@ -67,7 +80,9 @@ const crop = (p: Plant) => ({ id: `crop-${p.id}`, plant_id: p.id, status: 'plann
 beforeEach(async () => {
   await AsyncStorage.clear();
   jest.clearAllMocks();
+  jest.spyOn(Date, 'now').mockReturnValue(FORECAST_NOW);
   mockLocation = '94103';
+  mockCoords = { latitude: 37.77, longitude: -122.42 };
   mockCrops = [];
   (plantRepository.searchPlants as jest.Mock).mockResolvedValue(CATALOG);
   getUpcomingTasks.mockResolvedValue([]);
@@ -84,20 +99,11 @@ beforeEach(async () => {
   (taskRepository.getProgressRows as jest.Mock).mockResolvedValue([]);
   (openMeteo.geocodeLocation as jest.Mock).mockResolvedValue({
     name: 'San Francisco',
-    latitude: 1,
-    longitude: 2,
+    latitude: 37.77,
+    longitude: -122.42,
   });
-  (openMeteo.fetchCurrentWeather as jest.Mock).mockResolvedValue({
-    temperatureF: 61.6,
-    weatherCode: 61,
-    isDay: true,
-    windMph: 5,
-    highF: 66.2,
-    lowF: 49.4,
-    days: [{ date: '2025-01-06', highF: 66.2, lowF: 49.4, weatherCode: 61 }],
-  });
+  (forecastService.fetchFarmForecast as jest.Mock).mockResolvedValue(forecast());
 });
-
 describe('HomeScreen weekly streak', () => {
   it('sits below Your Garden, above the plant catalog banner', async () => {
     mockCrops = [crop(CATALOG[0])];
@@ -116,43 +122,81 @@ describe('HomeScreen weekly streak', () => {
   });
 });
 
-describe('HomeScreen weather widget', () => {
-  it('shows the place, current temperature, condition, high and low', async () => {
+describe('HomeScreen weather card', () => {
+  const fetchForecast = forecastService.fetchFarmForecast as jest.Mock;
+  it('shows the farm place, temperature, condition, high and low', async () => {
     await renderHome();
     expect(screen.getByRole('header', { name: 'Homestead' })).toBeTruthy();
-    expect(screen.queryByText('Test Farm')).toBeNull();
-    expect(await screen.findByText('San Francisco')).toBeTruthy();
-    expect(screen.getByText('62°')).toBeTruthy();
-    expect(screen.getByText('Rain')).toBeTruthy();
-    expect(screen.getByText('H: 66° L: 49°')).toBeTruthy();
+    expect(await screen.findByText('94103')).toBeTruthy();
+    expect(screen.getByText('61°')).toBeTruthy();
+    expect(screen.getByText('Overcast')).toBeTruthy();
+    expect(screen.getByText('H: 64° L: 40°')).toBeTruthy();
+    expect(fetchForecast).toHaveBeenCalledWith(37.77, -122.42);
+    expect(openMeteo.geocodeLocation).not.toHaveBeenCalled();
+  });
+  it('geocodes a farm that only has a location text (legacy)', async () => {
+    mockCoords = { latitude: null, longitude: null };
+    await renderHome();
+    expect(await screen.findByText('61°')).toBeTruthy();
     expect(openMeteo.geocodeLocation).toHaveBeenCalledWith('94103');
+    expect(fetchForecast).toHaveBeenCalledWith(37.77, -122.42);
   });
   it('shows a loading indicator first', async () => {
-    (openMeteo.geocodeLocation as jest.Mock).mockReturnValue(new Promise(() => {}));
+    // Its own point: a request that never ends would otherwise be shared with later tests.
+    mockCoords = { latitude: 1, longitude: 1 };
+    fetchForecast.mockReturnValue(new Promise(() => {}));
     await renderHome();
     expect(screen.getByLabelText('Loading weather')).toBeTruthy();
   });
-  it('says so when the farm has no location, without calling the weather service', async () => {
+  it('prompts to set a location when the farm has none, without calling the weather service', async () => {
     mockLocation = null;
+    mockCoords = { latitude: null, longitude: null };
     await renderHome();
-    expect(screen.getByText('No farm location set')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /Set your farm location/ }));
+    expect(mockPush).toHaveBeenLastCalledWith('/location');
+    expect(fetchForecast).not.toHaveBeenCalled();
     expect(openMeteo.geocodeLocation).not.toHaveBeenCalled();
   });
+  it('opens the location screen from Change', async () => {
+    await renderHome();
+    await fireEvent.press(await screen.findByRole('button', { name: /Change farm location/ }));
+    expect(mockPush).toHaveBeenLastCalledWith('/location');
+  });
   it('says so when the location cannot be found', async () => {
+    mockCoords = { latitude: null, longitude: null };
     (openMeteo.geocodeLocation as jest.Mock).mockResolvedValue(null);
     await renderHome();
     expect(await screen.findByText('Could not find "94103"')).toBeTruthy();
   });
-  it('shows an offline message with a retry when the request fails', async () => {
-    (openMeteo.fetchCurrentWeather as jest.Mock).mockRejectedValue(
-      new Error('Network request failed'),
-    );
+  it('shows a small offline note with a retry, and the tasks stay', async () => {
+    fetchForecast.mockRejectedValue(new Error('Network request failed'));
+    (taskRepository.getTasksForDay as jest.Mock).mockResolvedValue([
+      {
+        id: 'a',
+        farm_crop_id: 'c1',
+        plant_id: 'kale',
+        plant_name: 'Kale',
+        task_type: 'watering',
+        title: 'Water the plants',
+        description: null,
+        scheduled_date: '2099-01-01',
+        completed_at: null,
+      },
+    ]);
     await renderHome();
     expect(await screen.findByText(OFFLINE_MESSAGE)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Complete Water the plants' })).toBeTruthy();
+    expect(getUpcomingTasks).toHaveBeenCalled();
+  });
+  it('shows an unavailable note for other failures, and still shows the plants', async () => {
+    fetchForecast.mockRejectedValue(new Error('Weather service returned 500'));
+    mockCrops = [crop(CATALOG[0])];
+    await renderHome();
+    expect(await screen.findByText('Weather is unavailable right now.')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Garlic' })).toBeTruthy();
   });
 });
-
 describe('HomeScreen profile button', () => {
   it('has a profile button that opens the profile screen', async () => {
     await renderHome();
